@@ -1,0 +1,30 @@
+.dash-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.dash-main {
+  position: relative;
+  flex: 1;
+  padding: 24px 28px;
+  min-width: 0;
+}
+
+.dash-logo {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  width: 110px;
+  height: auto;
+}
+
+.page-title {
+  margin: 0 0 16px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+}
