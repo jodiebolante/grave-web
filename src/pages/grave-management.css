@@ -1,0 +1,215 @@
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 150px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #f4f6fa;
+}
+
+.stat-card span {
+  font-size: 9px;
+  color: #555;
+}
+
+.stat-card strong {
+  font-size: 24px;
+}
+
+.stat-total { color: #1f5f8b; }
+.stat-available { color: #6a9a3a; }
+.stat-occupied { color: #ff2d2d; }
+
+.grave-panel {
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.grave-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.search-box {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #fff;
+  color: #555;
+}
+
+.search-box input {
+  flex: 1;
+  padding: 10px 0;
+  border: none;
+  outline: none;
+  font-size: 12px;
+  background: transparent;
+}
+
+.section-filter {
+  width: 130px;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.add-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #6a9a3a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.add-btn:hover {
+  background: #5a8630;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.grave-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.grave-table th {
+  padding: 8px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #666;
+  text-align: center;
+}
+
+.grave-table td {
+  padding: 14px 10px;
+  border-bottom: 1px solid #e5e5e5;
+  font-size: 12px;
+  color: #222;
+  text-align: center;
+}
+
+.grave-table th:first-child,
+.grave-table td.plot-no {
+  text-align: left;
+}
+
+.plot-no {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1b1b4b;
+}
+
+.occupant {
+  display: inline-block;
+  max-width: 110px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.empty-row {
+  padding: 40px 10px !important;
+  color: #777;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 20px;
+  font-size: 10px;
+}
+
+.badge.available {
+  background: #dff0e0;
+  color: #3d7a45;
+}
+
+.badge.occupied {
+  background: #fbdcdc;
+  color: #c0392b;
+}
+
+.status-select {
+  width: 96px;
+  padding: 4px 6px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 10px;
+}
+
+.manage-link {
+  border: none;
+  background: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1b1b4b;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.grave-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 11px;
+  color: #555;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination button {
+  padding: 7px 14px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination .page-num {
+  width: 30px;
+  padding: 7px 0;
+}
+
+.pagination .page-num.active {
+  background: #1b1b4b;
+  border-color: #1b1b4b;
+  color: #fff;
+}

@@ -1,0 +1,103 @@
+/* Stat cards with a small description line */
+.user-stats .stat-card {
+  width: 160px;
+}
+
+.stat-card small {
+  font-size: 8px;
+  color: #666;
+}
+
+.stat-user-total { color: #1b1b4b; }
+.stat-user-active { color: #2f6b3a; }
+.stat-user-pending { color: #1b1b4b; }
+.stat-user-suspended { color: #1b1b4b; }
+
+/* Intro line + Add user button */
+.user-intro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.user-intro {
+  margin: 0;
+  font-size: 11px;
+  color: #555;
+}
+
+.add-user-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #6a9a3a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.add-user-btn:hover {
+  background: #2d2d6e;
+}
+
+.user-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: #555;
+}
+
+/* Table: left-aligned with a light header bar */
+.grave-table.user-table th,
+.grave-table.user-table td {
+  text-align: left;
+  padding-left: 14px;
+}
+
+.grave-table.user-table thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  background: #f4f6fa;
+  font-size: 10px;
+  color: #444;
+}
+
+.grave-table.user-table thead th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.grave-table.user-table thead th:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.user-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1b1b4b;
+}
+
+.user-email {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: #666;
+}
+
+/* Status badges */
+.badge.active {
+  background: #dff0e0;
+  color: #3d7a45;
+}
+
+.badge.pending {
+  background: #fdf0c0;
+  color: #8a6d0b;
+}
+
+.badge.suspended {
+  background: #fbdcdc;
+  color: #c0392b;
+}

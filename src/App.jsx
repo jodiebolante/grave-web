@@ -1,7 +1,12 @@
+import GraveManagement from './pages/GraveManagement'
+import QRManagement from './pages/QRManagement'
+import UserManagement from './pages/UserManagement'
+import FeedbackManagement from './pages/FeedbackManagement'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import DashboardLayout from './layouts/DashboardLayout'
+
 
 // Temporary page until each real page is built
 function Placeholder({ title }) {
@@ -17,10 +22,10 @@ export default function App() {
 
       <Route element={<DashboardLayout />}>
         <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
-        <Route path="/users" element={<Placeholder title="User Management" />} />
-        <Route path="/graves" element={<Placeholder title="Grave Management" />} />
-        <Route path="/qr" element={<Placeholder title="QR Management" />} />
-        <Route path="/feedback" element={<Placeholder title="Feedback Management" />} />
+        <Route path="/users" element={<UserManagement />} />
+        <Route path="/graves" element={<GraveManagement />} />
+        <Route path="/qr" element={<QRManagement />} />
+        <Route path="/feedback" element={<FeedbackManagement />} />
         <Route path="/settings" element={<Placeholder title="Settings" />} />
       </Route>
     </Routes>
