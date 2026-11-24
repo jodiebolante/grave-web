@@ -2,6 +2,7 @@ import GraveManagement from './pages/GraveManagement'
 import QRManagement from './pages/QRManagement'
 import UserManagement from './pages/UserManagement'
 import FeedbackManagement from './pages/FeedbackManagement'
+import AdminSettings from './pages/AdminSettings'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -26,7 +27,7 @@ export default function App() {
         <Route path="/graves" element={<GraveManagement />} />
         <Route path="/qr" element={<QRManagement />} />
         <Route path="/feedback" element={<FeedbackManagement />} />
-        <Route path="/settings" element={<Placeholder title="Settings" />} />
+        <Route path="/settings" element={<AdminSettings />} />
       </Route>
     </Routes>
   )

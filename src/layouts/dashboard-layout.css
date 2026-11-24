@@ -15,8 +15,8 @@
 }
 
 .dash-logo {
+  top: 1px;
   position: absolute;
-  top: 16px;
   right: 24px;
   width: 110px;
   height: auto;
