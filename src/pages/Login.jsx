@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import { supabase } from '../lib/supabase'
+import PasswordInput from '../components/PasswordInput'
 
 
 export default function Login() {
@@ -68,9 +69,8 @@ export default function Login() {
         />
 
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
           placeholder="Enter your password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

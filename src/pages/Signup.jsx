@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
+import PasswordInput from '../components/PasswordInput'
 
 export default function Signup() {
   const [form, setForm] = useState({
@@ -73,20 +74,18 @@ export default function Signup() {
         />
 
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           placeholder="Create a password"
           value={form.password}
           onChange={handleChange}
         />
 
         <label htmlFor="confirmPassword">Confirm password</label>
-        <input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           placeholder="Re-enter your password"
           value={form.confirmPassword}
           onChange={handleChange}
