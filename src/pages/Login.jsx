@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
+import { supabase } from '../lib/supabase'
 
 
 export default function Login() {
@@ -21,13 +22,29 @@ export default function Login() {
 
     setLoading(true)
     try {
-      // TODO: replace with your backend call, e.g.
-      // const res = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ email, password }),
-      // })
+    const { data, error: loginError } =
+      await supabase.auth.signInWithPassword({ 
+        email, 
+        password 
+      })
+    
+    if (loginError){
+      throw loginError
+    }
+
+    const { data: userData, error: userError } = await supabase
+      .from('user_management')
+      .select('role, status')
+      .eq('id', data.user.id)
+      .single()
+
+    if (userError) {
+      await supabase.auth.signOut()
+      throw new Error('Unable to verify your account.')
+    }
+
       navigate('/dashboard')
+
     } catch (err) {
       setError('Something went wrong. Please try again.')
     } finally {
