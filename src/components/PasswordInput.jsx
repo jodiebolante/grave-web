@@ -28,7 +28,7 @@ export default function PasswordInput({
         onClick={() => setShow(!show)}
         aria-label={show ? 'Hide password' : 'Show password'}
       >
-        {show ? <MdVisibilityOff /> : <MdVisibility />}
+        {show ? <MdVisibility /> : <MdVisibilityOff />}
       </button>
     </div>
   )
