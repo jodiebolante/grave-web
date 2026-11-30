@@ -215,57 +215,158 @@
 }
 
 
-/*add grave plot css*/
+
+
+/* ADD GRAVE PLOT FORM */
+
 .grave-form-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
+  padding: 15px;
+  box-sizing: border-box;
+  background: transparent;
 }
+
+/* FORM CONTAINER */
 
 .grave-form {
-  background: #fff;
-  width: 450px;
-  max-width: 90%;
-  padding: 25px;
-  border-radius: 10px;
+  background: #ffffff;
+  width: 350px;
+  max-width: 95%;
+  padding: 18px 20px;
+  border-radius: 11px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  border: 1px solid #ededed;
+  box-shadow: 0 6px 22px rgba(29, 25, 72, 0.10);
+  box-sizing: border-box;
 }
+
+/* FORM HEADING */
 
 .grave-form h2 {
-  margin-bottom: 10px;
+  margin: 0 0 7px;
+  color: #1D1948;
+  font-size: 18px;
+  font-weight: 700;
 }
 
+/* LABELS */
+
 .grave-form label {
+  font-size: 11px;
   font-weight: 600;
+  color: #444;
+  margin-bottom: 1px;
 }
+
+/* INPUTS AND SELECT */
 
 .grave-form input,
 .grave-form select {
-  padding: 10px;
-  border: 1px solid #ccc;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e0e0e0;
   border-radius: 5px;
-  font-size: 14px;
+  font-size: 11px;
+  color: #333;
+  background: #fff;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
 }
+
+.grave-form input:focus,
+.grave-form select:focus {
+  border-color: #1D1948;
+}
+
+/* FORM ACTIONS */
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 15px;
+  gap: 7px;
+  margin-top: 9px;
+  padding-top: 11px;
+  border-top: 1px solid #eeeeee;
 }
 
+/* BUTTONS */
+
 .form-actions button {
-  padding: 10px 15px;
+  padding: 8px 13px;
   border: none;
   border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
   cursor: pointer;
+  transition: 0.2s ease;
+}
+
+/* CANCEL BUTTON */
+
+.form-actions button[type="button"] {
+  background: #f2f2f2;
+  color: #555;
+}
+
+.form-actions button[type="button"]:hover {
+  background: #e6e6e6;
+}
+
+/* SAVE BUTTON */
+
+.form-actions button[type="submit"] {
+  background: #669F43;
+  color: #fff;
+}
+
+.form-actions button[type="submit"]:hover {
+  background: #568a35;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 480px) {
+  .grave-form {
+    padding: 16px;
+  }
+
+  .form-actions button {
+    flex: 1;
+  }
+}
+
+/* STATUS COLORS */
+
+.grave-form .status-input {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* AVAILABLE - GREEN */
+.grave-form .status-input.available {
+  color: #568a35;
+  background-color: #edf6e8;
+  border-color: #c9dfbb;
+}
+
+/* OCCUPIED - RED */
+.grave-form .status-input.occupied {
+  color: #c0392b;
+  background-color: #fcebea;
+  border-color: #f1c4c0;
+}
+
+/* UNAVAILABLE - GRAY */
+.grave-form .status-input.unavailable {
+  color: #777777;
+  background-color: #f0f0f0;
+  border-color: #dddddd;
 }

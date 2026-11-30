@@ -157,7 +157,7 @@ export default function GraveManagement() {
 
       {showAddForm  &&(
         <div className="grave-form-overlay">
-          <form classname="grave-form" onSubmit={handleAddSubmit}>
+          <form className="grave-form" onSubmit={handleAddSubmit}>
             <h2>Add Grave Plot</h2>
 
             <label>Plot Number</label>
@@ -177,16 +177,19 @@ export default function GraveManagement() {
                 setNewGrave({ ...newGrave, occupant: e.target.value })
               } />
 
-              <label>Status</label>
-              <select
-                value={newGrave.status}
-                onChange={(e) =>
-                  setNewGrave({ ...newGrave, status: e.target.value })
-                }>
-                <option value="Available">Available</option>
-                <option value="Occupied">Occupied</option>
-                <option value="Unavailable">Unavailable</option>
-              </select>
+             <label>Status</label>
+
+<select
+  className={`status-input ${newGrave.status.toLowerCase()}`}
+  value={newGrave.status}
+  onChange={(e) =>
+    setNewGrave({ ...newGrave, status: e.target.value })
+  }
+>
+  <option value="Available">Available</option>
+  <option value="Occupied">Occupied</option>
+  <option value="Unavailable">Unavailable</option>
+</select>
 
               <label>Latitude</label>
               <input
