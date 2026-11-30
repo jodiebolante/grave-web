@@ -1,5 +1,7 @@
-import { useState } from 'react'
+
+import { useState, useEffect } from 'react'
 import { MdSearch } from 'react-icons/md'
+import { supabase } from '../lib/supabase'
 import './grave-management.css'
 import './user-management.css'
 
@@ -7,25 +9,133 @@ const PAGE_SIZE = 8
 const STATUSES = ['Active', 'Pending', 'Suspended']
 
 export default function UserManagement() {
-  // These stay empty until the backend API is connected.
-  // Expected user shape: { id, full_name, email, status, last_active }
   const [users, setUsers] = useState([])
   const [stats, setStats] = useState({
-    total: null,
-    active: null,
-    pending: null,
-    suspended: null,
+    total: 0,
+    active: 0,
+    pending: 0,
+    suspended: 0,
   })
   const [totalCount, setTotalCount] = useState(0)
 
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(false)
 
-  // TODO: when the API is ready, fetch users whenever search, status
-  // or page changes, then call setUsers, setTotalCount and setStats
-  // with the response.
+  useEffect(() => {
+    fetchUsers()
+  }, [search, status, page])
 
+  const fetchUsers = async () => {
+    setLoading(true)
+
+    try {
+      // Fetch user statistics
+      const { data: allUsers, error: statsError } = await supabase
+        .from('user_management')
+        .select('status')
+        .eq('role', 'user')
+
+      if (statsError) throw statsError
+
+      setStats({
+        total: allUsers.length,
+        active: allUsers.filter((u) => u.status === 'active').length,
+        pending: allUsers.filter((u) => u.status === 'pending').length,
+        suspended: allUsers.filter((u) => u.status === 'suspended').length,
+      })
+
+      // Pagination
+      const from = (page - 1) * PAGE_SIZE
+      const to = from + PAGE_SIZE - 1
+
+      // Fetch users and admin applicants
+      let query = supabase
+        .from('user_management')
+        .select(
+          'id, full_name, email, status, last_active, email_verified, is_admin_applicant',
+          { count: 'exact' }
+        )
+        .eq('role', 'user')
+
+      // Search by name or email
+      if (search.trim()) {
+        query = query.or(
+          `full_name.ilike.%${search}%,email.ilike.%${search}%`
+        )
+      }
+
+      // Filter by status
+      if (status !== 'all') {
+        query = query.eq('status', status.toLowerCase())
+      }
+
+      const { data, count, error } = await query
+        .order('created_at', { ascending: false })
+        .range(from, to)
+
+      if (error) throw error
+
+      setUsers(data || [])
+      setTotalCount(count || 0)
+
+    } catch (error) {
+      console.error('Error fetching users:', error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Approve a verified admin applicant
+  const handleApprove = async (user) => {
+    if (
+      !user.is_admin_applicant ||
+      !user.email_verified ||
+      user.status !== 'pending'
+    ) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Approve ${user.full_name || user.email} as an administrator?`
+    )
+
+    if (!confirmed) return
+
+    try {
+      const { data, error } = await supabase
+        .from('user_management')
+        .update({
+          role: 'admin',
+          status: 'active',
+        })
+        .eq('id', user.id)
+        .eq('role', 'user')
+        .eq('is_admin_applicant', true)
+        .eq('email_verified', true)
+        .eq('status', 'pending')
+        .select('id')
+
+      if (error) throw error
+
+      if (!data || data.length === 0) {
+        throw new Error(
+          'No account was updated. Check the account status and permissions.'
+        )
+      }
+
+      alert('Admin applicant approved successfully!')
+
+      fetchUsers()
+
+    } catch (error) {
+      console.error('Error approving admin applicant:', error.message)
+      alert('Failed to approve admin applicant. ' + error.message)
+    }
+  }
+
+  // Pagination calculations
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const first = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
   const last = Math.min(page * PAGE_SIZE, totalCount)
@@ -33,7 +143,12 @@ export default function UserManagement() {
   // Show up to 3 page numbers around the current page
   const windowStart = Math.max(1, Math.min(page - 1, totalPages - 2))
   const pageNumbers = []
-  for (let i = windowStart; i <= Math.min(totalPages, windowStart + 2); i++) {
+
+  for (
+    let i = windowStart;
+    i <= Math.min(totalPages, windowStart + 2);
+    i++
+  ) {
     pageNumbers.push(i)
   }
 
@@ -47,16 +162,13 @@ export default function UserManagement() {
     setPage(1)
   }
 
-  const handleAdd = () => {
-    // TODO: open the "Add user" form
-  }
-
   const handleManage = (id) => {
-    // TODO: open the manage view for this user
+    // TODO: Open the manage view for this user
     console.log('Manage', id)
   }
 
-  const show = (value) => (value === null ? '—' : value.toLocaleString())
+  const show = (value) =>
+    value === null ? '—' : value.toLocaleString()
 
   return (
     <>
@@ -65,22 +177,33 @@ export default function UserManagement() {
       <div className="stats-row user-stats">
         <div className="stat-card">
           <span>Total users</span>
-          <strong className="stat-user-total">{show(stats.total)}</strong>
+          <strong className="stat-user-total">
+            {show(stats.total)}
+          </strong>
           <small>All portal accounts</small>
         </div>
+
         <div className="stat-card">
           <span>Active</span>
-          <strong className="stat-user-active">{show(stats.active)}</strong>
+          <strong className="stat-user-active">
+            {show(stats.active)}
+          </strong>
           <small>Ready to access the portal</small>
         </div>
+
         <div className="stat-card">
           <span>Pending</span>
-          <strong className="stat-user-pending">{show(stats.pending)}</strong>
+          <strong className="stat-user-pending">
+            {show(stats.pending)}
+          </strong>
           <small>Awaiting account activation</small>
         </div>
+
         <div className="stat-card">
           <span>Suspended</span>
-          <strong className="stat-user-suspended">{show(stats.suspended)}</strong>
+          <strong className="stat-user-suspended">
+            {show(stats.suspended)}
+          </strong>
           <small>Access temporarily restricted</small>
         </div>
       </div>
@@ -90,9 +213,6 @@ export default function UserManagement() {
           <p className="user-intro">
             Manage accounts and access to the cemetery portal.
           </p>
-          <button className="add-user-btn" onClick={handleAdd}>
-            + Add user
-          </button>
         </div>
 
         <div className="grave-toolbar">
@@ -112,6 +232,7 @@ export default function UserManagement() {
             onChange={handleStatus}
           >
             <option value="all">All statuses</option>
+
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -129,38 +250,80 @@ export default function UserManagement() {
             <thead>
               <tr>
                 <th>Name / email</th>
+                <th>Account Type</th>
                 <th>Status</th>
+                <th>Email Verification</th>
                 <th>Last active</th>
                 <th>Actions</th>
               </tr>
             </thead>
+
             <tbody>
-              {users.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan={4} className="empty-row">
-                    No users to show yet.
+                  <td colSpan={6} className="empty-row">
+                    Loading users...
+                  </td>
+                </tr>
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="empty-row">
+                    No users found.
                   </td>
                 </tr>
               ) : (
                 users.map((u) => (
                   <tr key={u.id}>
                     <td>
-                      <span className="user-name">{u.full_name}</span>
-                      <span className="user-email">{u.email}</span>
+                      <span className="user-name">
+                        {u.full_name || 'No name provided'}
+                      </span>
+
+                      <span className="user-email">
+                        {u.email}
+                      </span>
                     </td>
+
+                    <td>
+                      {u.is_admin_applicant
+                        ? 'Admin applicant'
+                        : 'Visitor'}
+                    </td>
+
                     <td>
                       <span className={`badge ${u.status.toLowerCase()}`}>
                         {u.status}
                       </span>
                     </td>
-                    <td>{u.last_active || 'Not yet signed in'}</td>
+
                     <td>
-                      <button
-                        className="manage-link"
-                        onClick={() => handleManage(u.id)}
-                      >
-                        Manage
-                      </button>
+                      {u.email_verified
+                        ? 'Verified'
+                        : 'Not verified'}
+                    </td>
+
+                    <td>
+                      {u.last_active || 'Not yet signed in'}
+                    </td>
+
+                    <td>
+                      {u.is_admin_applicant &&
+                      u.status === 'pending' &&
+                      u.email_verified ? (
+                        <button
+                          className="manage-link"
+                          onClick={() => handleApprove(u)}
+                        >
+                          Approve
+                        </button>
+                      ) : (
+                        <button
+                          className="manage-link"
+                          onClick={() => handleManage(u.id)}
+                        >
+                          Manage
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -181,6 +344,7 @@ export default function UserManagement() {
             >
               Previous
             </button>
+
             {pageNumbers.map((n) => (
               <button
                 key={n}
@@ -190,6 +354,7 @@ export default function UserManagement() {
                 {n}
               </button>
             ))}
+
             <button
               disabled={page === totalPages}
               onClick={() => setPage(page + 1)}
@@ -202,3 +367,4 @@ export default function UserManagement() {
     </>
   )
 }
+  

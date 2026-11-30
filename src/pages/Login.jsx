@@ -44,6 +44,11 @@ export default function Login() {
       throw new Error('Unable to verify your account.')
     }
 
+    if (userData.role !== 'admin' || userData.status !== 'active') {
+      await supabase.auth.signOut()
+      throw new Error('You are not authorized to access this portal.')
+    }
+
       navigate('/dashboard')
 
     } catch (err) {

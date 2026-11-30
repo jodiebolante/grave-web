@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import PasswordInput from '../components/PasswordInput'
+import { supabase } from '../lib/supabase'
 
 export default function Signup() {
   const [form, setForm] = useState({
@@ -10,7 +11,9 @@ export default function Signup() {
     password: '',
     confirmPassword: '',
   })
+
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleChange = (e) =>
@@ -20,7 +23,7 @@ export default function Signup() {
     e.preventDefault()
     setError('')
 
-    if (!form.fullName || !form.email || !form.password) {
+    if (!form.fullName || !form.email || !form.password || !form.confirmPassword  ) {
       setError('Please fill in all fields.')
       return
     }
@@ -35,14 +38,35 @@ export default function Signup() {
 
     setLoading(true)
     try {
-      // TODO: replace with your backend call
-      console.log('Signup:', {
-        full_name: form.fullName,
-        email: form.email,
+      const email = form.email.trim().toLowerCase()
+
+      const { error } = await supabase.auth.signUp({
+        email,
         password: form.password,
+        options: {
+          data: {
+            full_name: form.fullName.trim(),
+            account_type: 'admin_applicant',
+          },
+          emailRedirectTo: `${window.location.origin}/email-confirmation`,
+        },
       })
+
+      if (error) throw error
+
+      setSuccess(
+        'Account created! Please check your email and click the confirmation link to verify your email address.'
+      )
+
+      setForm({
+        fullName: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+      })
+
     } catch (err) {
-      setError('Something went wrong. Please try again.')
+      setError(err.message || 'Unable to create account.')
     } finally {
       setLoading(false)
     }
@@ -92,6 +116,7 @@ export default function Signup() {
         />
 
         {error && <p className="auth-error">{error}</p>}
+        {success && <p className="auth-success">{success}</p>}
 
         <button type="submit" disabled={loading}>
           {loading ? 'Creating account...' : 'Create account'}

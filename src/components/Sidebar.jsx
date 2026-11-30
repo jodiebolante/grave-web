@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   MdHome,
@@ -7,6 +8,7 @@ import {
   MdFeedback,
   MdSettings,
 } from 'react-icons/md'
+import { supabase } from '../lib/supabase'
 import './sidebar.css'
 
 const links = [
@@ -21,11 +23,39 @@ const links = [
 export default function Sidebar() {
   const navigate = useNavigate()
 
-  // TODO: replace with the logged-in admin's real info
-  const user = { name: 'Maria Santos', email: 'maria@example.com' }
+  const [user, setUser] = useState({ name: '', email: '' })
 
-  const handleLogout = () => {
-    // TODO: clear the saved token here once the backend is connected
+  useEffect(() => {
+    const fetchUser= async () => {
+      const { data: { user: currentUser }, error } =
+        await supabase.auth.getUser()
+
+      if (error || !currentUser) return
+
+      const { data, error: userError } = await supabase
+      .from('user_management')
+      .select('full_name, email')
+      .eq('id', currentUser.id)
+      .single()
+
+      if (!userError && data) {
+        setUser({
+          name: data.full_name || currentUser.user_metadata?.full_name || 'Admin',
+          email: data.email || currentUser.email || '',
+        })
+      }
+    }
+
+    fetchUser()
+  }, [])
+
+  const handleLogout = async () => {
+   const { error } = await supabase.auth.signOut()
+
+   if (error){
+    console.error('Logout error:', error.message)
+    return
+   }
     navigate('/login')
   }
 

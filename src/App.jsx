@@ -5,9 +5,10 @@ import FeedbackManagement from './pages/FeedbackManagement'
 import AdminSettings from './pages/AdminSettings'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
-import Signup from './pages/Signup'
 import DashboardLayout from './layouts/DashboardLayout'
-
+import ProtectedRoute from './components/ProtectedRoute'
+import Signup from './pages/Signup'
+import EmailConfirmation from './pages/EmailConfirmation'
 
 // Temporary page until each real page is built
 function Placeholder({ title }) {
@@ -20,7 +21,9 @@ export default function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/email-confirmation" element={<EmailConfirmation />} />
 
+    <Route element={<ProtectedRoute />}>
       <Route element={<DashboardLayout />}>
         <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
         <Route path="/users" element={<UserManagement />} />
@@ -28,6 +31,7 @@ export default function App() {
         <Route path="/qr" element={<QRManagement />} />
         <Route path="/feedback" element={<FeedbackManagement />} />
         <Route path="/settings" element={<AdminSettings />} />
+        </Route>
       </Route>
     </Routes>
   )
