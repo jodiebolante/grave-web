@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { MdSearch } from 'react-icons/md'
+import { supabase } from '../lib/supabase'
 import './grave-management.css'
 
 const PAGE_SIZE = 8
@@ -15,14 +16,64 @@ export default function GraveManagement() {
   const [section, setSection] = useState('all')
   const [page, setPage] = useState(1)
 
-  // TODO: when the API is ready, fetch graves whenever
-  // search, section or page changes, then call setGraves,
-  // setTotalCount and setStats with the response.
+  const [showAddForm, setShowAddForm] = useState(false)
+
+  const[newGrave, setNewGrave] = useState({
+    plot_no: '',
+    section: '',
+    occupant: '',
+    status: 'Available',
+    latitude: '',
+    longitude: '',
+  })
+
+  useEffect(() =>{
+    fetchGraves()
+  }, [])
+
+  const fetchGraves = async () => {
+    const { data, error } = await supabase
+    .from('grave_management')
+    .select('*')
+    .order('plot_no', { ascending: true })
+
+    if (error) {
+      console.error('Error fetching graves:', error.message)
+      return
+    }
+
+  setGraves(data)
+  setTotalCount(data.length)
+
+  setStats({
+    total: data.length,
+    available: data.filter((g) => g.status === 'Available').length,
+    occupied: data.filter((g) => g.status === 'Occupied').length,
+  })
+}
+
+  const filteredGraves = graves.filter((g) => {
+    const searchValue = search.toLowerCase()
+
+    const matchesSearch =
+      g.plot_no?.toLowerCase().includes(searchValue) ||
+      g.section?.toLowerCase().includes(searchValue) ||
+      g.occupant?.toLowerCase().includes(searchValue)
+
+    const matchesSection = section === 'all' || g.section === section
+
+    return matchesSearch && matchesSection
+  })
+
+  const paginatedGraves = filteredGraves.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE
+  )
 
   const sections = [...new Set(graves.map((g) => g.section))]
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
-  const first = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
-  const last = Math.min(page * PAGE_SIZE, totalCount)
+  const totalPages = Math.max(1, Math.ceil(filteredGraves.length / PAGE_SIZE))
+  const first = filteredGraves.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
+  const last = Math.min(page * PAGE_SIZE, filteredGraves.length)
 
   // Show up to 3 page numbers around the current page
   const windowStart = Math.max(1, Math.min(page - 1, totalPages - 2))
@@ -42,7 +93,41 @@ export default function GraveManagement() {
   }
 
   const handleAdd = () => {
-    // TODO: open the "Add grave plot" form
+    setNewGrave({
+        plot_no: '',
+        section: '',
+        occupant: '',
+        status: 'Available',
+        latitude: '',
+        longitude: '',
+    })
+    setShowAddForm(true)
+  }
+
+  const handleAddSubmit = async (e) => {
+    e.preventDefault()
+
+    const { error } = await supabase
+      .from('grave_management')
+      .insert([
+        {
+          plot_no: newGrave.plot_no.trim(),
+          section: newGrave.section.trim(),
+          occupant: newGrave.occupant.trim() || null,
+          status: newGrave.status,
+          latitude: newGrave.latitude === '' ? null : Number(newGrave.latitude),
+          longitude: newGrave.longitude === '' ? null : Number(newGrave.longitude),
+        },
+      ])
+
+      if (error){
+        console.error('Error adding grave plot:0, error.message')
+        alert(error.message)
+        return
+      }
+
+      setShowAddForm(false)
+      fetchGraves()
   }
 
   const handleManage = (plotNo) => {
@@ -50,9 +135,18 @@ export default function GraveManagement() {
     console.log('Manage', plotNo)
   }
 
-  const handleStatusChange = (plotNo, newStatus) => {
-    // TODO: send the new status to the API
-    console.log('Change status', plotNo, newStatus)
+  const handleStatusChange = async (plotNo, newStatus) => {
+    const { error } = await supabase
+      .from('grave_management')
+      .update({ status: newStatus })
+      .eq('plot_no', plotNo)
+
+      if(error){
+        console.error('Error updating grave status:', error.message)
+        return
+      }
+
+      fetchGraves()
   }
 
   const show = (value) => (value === null ? '—' : value.toLocaleString())
@@ -60,6 +154,70 @@ export default function GraveManagement() {
   return (
     <>
       <h1 className="page-title">Grave Management</h1>
+
+      {showAddForm  &&(
+        <div className="grave-form-overlay">
+          <form classname="grave-form" onSubmit={handleAddSubmit}>
+            <h2>Add Grave Plot</h2>
+
+            <label>Plot Number</label>
+            <input 
+              type="text"
+              value={newGrave.plot_no}
+              onChange={(e) =>
+               setNewGrave({ ...newGrave, plot_no: e.target.value}) 
+              }
+              required />
+
+            <label>Occupant</label>
+            <input
+              type="text"
+              value={newGrave.occupant}
+              onChange={(e) =>
+                setNewGrave({ ...newGrave, occupant: e.target.value })
+              } />
+
+              <label>Status</label>
+              <select
+                value={newGrave.status}
+                onChange={(e) =>
+                  setNewGrave({ ...newGrave, status: e.target.value })
+                }>
+                <option value="Available">Available</option>
+                <option value="Occupied">Occupied</option>
+                <option value="Unavailable">Unavailable</option>
+              </select>
+
+              <label>Latitude</label>
+              <input
+                  type="number"
+                  step="any"
+                  value={newGrave.latitude}
+                  onChange={(e) =>
+                    setNewGrave({ ...newGrave, latitude: e.target.value })
+                  }/>
+
+              <label>Longitude</label>
+              <input
+                type="number"
+                step="any"
+                value={newGrave.longitude}
+                onChange={(e) =>
+                  setNewGrave({ ...newGrave, longitude: e.target.value })
+                }/>
+
+                <div className="form-actions">
+                <button type="button" onClick={() => setShowAddForm(false)}>
+                  Cancel
+                </button>
+
+                <button type="submit">
+                  Save Grave Plot
+                </button>
+              </div>
+          </form>
+        </div>
+      )}
 
       <div className="stats-row">
         <div className="stat-card">
@@ -119,14 +277,14 @@ export default function GraveManagement() {
               </tr>
             </thead>
             <tbody>
-              {graves.length === 0 ? (
+              {filteredGraves.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="empty-row">
                     No grave plots to show yet.
                   </td>
                 </tr>
               ) : (
-                graves.map((g) => (
+                paginatedGraves.map((g) => (
                   <tr key={g.plot_no}>
                     <td className="plot-no">{g.plot_no}</td>
                     <td>{g.section}</td>
@@ -167,7 +325,7 @@ export default function GraveManagement() {
 
         <div className="grave-footer">
           <span>
-            Showing {first}–{last} of {totalCount.toLocaleString()} plots
+            Showing {first}–{last} of {filteredGraves.length.toLocaleString()} plots
           </span>
 
           <div className="pagination">
