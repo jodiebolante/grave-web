@@ -167,7 +167,7 @@
 }
 
 .settings-toggle input:checked + .toggle-slider {
-  background: #345d16;
+  background: #6a9a3a;
 }
 
 .settings-toggle input:checked + .toggle-slider::before {
@@ -203,8 +203,8 @@
 }
 
 .settings-save-btn {
-  border: 1px solid #254b36;
-  background: #254b36;
+  border: 1px solid #6a9a3a;
+  background: #6a9a3a;
   color: white;
 }
 
