@@ -1,0 +1,75 @@
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'total available users'
+    'occupied map map'
+    'rating map map';
+  gap: 16px;
+  max-width: 900px;
+}
+
+.dash-card {
+  background: rgba(225, 225, 225, 0.95);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.dash-total { grid-area: total; }
+.dash-available { grid-area: available; }
+.dash-users { grid-area: users; }
+.dash-occupied { grid-area: occupied; }
+.dash-rating { grid-area: rating; }
+.dash-map { grid-area: map; }
+
+.dash-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #111;
+}
+
+.dash-number {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.dash-blue { color: #2e6a9e; }
+.dash-green { color: #6f8f3d; }
+.dash-lightblue { color: #5fa3c9; }
+.dash-orange { color: #f26b4b; }
+
+.dash-stars {
+  display: flex;
+  color: #111;
+  font-size: 1.4rem;
+}
+
+.dash-reviews {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.dash-map {
+  align-items: flex-start;
+  justify-content: flex-start;
+  border: none;
+  cursor: pointer;
+  background-size: cover;
+  background-position: center;
+  min-height: 320px;
+}
+
+.dash-map-label {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #111;
+}

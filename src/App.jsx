@@ -1,3 +1,4 @@
+import Dashboard from './pages/Dashboard'
 import GraveManagement from './pages/GraveManagement'
 import QRManagement from './pages/QRManagement'
 import UserManagement from './pages/UserManagement'
@@ -25,7 +26,7 @@ export default function App() {
 
     <Route element={<ProtectedRoute />}>
       <Route element={<DashboardLayout />}>
-        <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/users" element={<UserManagement />} />
         <Route path="/graves" element={<GraveManagement />} />
         <Route path="/qr" element={<QRManagement />} />

@@ -267,3 +267,9 @@
     flex-wrap: wrap;
   }
 }
+
+.email-note {
+  font-size: 9px;
+  color: #777;
+  margin-top: 1px;
+}
