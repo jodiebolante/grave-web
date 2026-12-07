@@ -1,17 +1,17 @@
 /* Stat cards with a small description line */
 .user-stats .stat-card {
-  width: 160px;
+  width: 140px;
 }
 
 .stat-card small {
-  font-size: 8px;
-  color: #666;
+  font-size: 11px;
+  color: #59789f;
 }
 
-.stat-user-total { color: #1b1b4b; }
-.stat-user-active { color: #2f6b3a; }
-.stat-user-pending { color: #1b1b4b; }
-.stat-user-suspended { color: #1b1b4b; }
+.stat-user-total { color: #3374b4; }
+.stat-user-active { color: #7a9445; }
+.stat-user-pending { color: #1b264c; }
+.stat-user-suspended { color: #ff5c34; }
 
 /* Intro line + Add user button */
 .user-intro-row {
@@ -24,29 +24,29 @@
 
 .user-intro {
   margin: 0;
-  font-size: 11px;
-  color: #555;
+  font-size: 13px;
+  color: #59789f;
 }
 
 .add-user-btn {
-  padding: 10px 20px;
+  padding: 11px 20px;
   border: none;
   border-radius: 6px;
-  background: #6a9a3a;
+  background: #7a9445;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .add-user-btn:hover {
-  background: #2d2d6e;
+  background: #243c2c;
 }
 
 .user-count {
   margin-left: auto;
-  font-size: 11px;
-  color: #555;
+  font-size: 12px;
+  color: #59789f;
 }
 
 /* Table: left-aligned with a light header bar */
@@ -59,9 +59,9 @@
 .grave-table.user-table thead th {
   padding-top: 10px;
   padding-bottom: 10px;
-  background: #f4f6fa;
-  font-size: 10px;
-  color: #444;
+  background: #e6ebe1;
+  font-size: 11px;
+  color: #59789f;
 }
 
 .grave-table.user-table thead th:first-child {
@@ -74,30 +74,30 @@
 
 .user-name {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: #1b1b4b;
+  color: #1b264c;
 }
 
 .user-email {
   display: block;
   margin-top: 2px;
-  font-size: 10px;
-  color: #666;
+  font-size: 12px;
+  color: #59789f;
 }
 
 /* Status badges */
 .badge.active {
-  background: #dff0e0;
-  color: #3d7a45;
+  background: #dff478;
+  color: #243c2c;
 }
 
 .badge.pending {
-  background: #fdf0c0;
-  color: #8a6d0b;
+  background: #ece69d;
+  color: #243c2c;
 }
 
 .badge.suspended {
-  background: #fbdcdc;
-  color: #c0392b;
+  background: #ffe1da;
+  color: #ff5c34;
 }

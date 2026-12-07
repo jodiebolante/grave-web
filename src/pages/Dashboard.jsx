@@ -1,7 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MdCheckCircle, MdPeople, MdStar, MdStarBorder } from 'react-icons/md'
-import { GiTombstone } from 'react-icons/gi'
+import {
+  MdOutlineGridView,
+  MdOutlineCheckCircle,
+  MdOutlinePeopleAlt,
+  MdOutlineLock,
+  MdOutlineStarRate,
+  MdStar,
+  MdStarBorder,
+} from 'react-icons/md'
 import { supabase } from '../lib/supabase'
 // import mapImage from '../assets/map.png'   // add your map image, then uncomment
 import './dashboard.css'
@@ -77,7 +84,8 @@ export default function Dashboard() {
       <div className="dash-grid">
         <div className="dash-card dash-total">
           <div className="dash-card-title">
-            <GiTombstone /> Total Graves
+            <MdOutlineGridView />
+            <span>Total Graves</span>
           </div>
           <strong className="dash-number dash-blue">
             {loading ? '…' : show(stats.totalGraves)}
@@ -86,7 +94,8 @@ export default function Dashboard() {
 
         <div className="dash-card dash-available">
           <div className="dash-card-title">
-            <MdCheckCircle /> Available
+            <MdOutlineCheckCircle />
+            <span>Available</span>
           </div>
           <strong className="dash-number dash-green">
             {loading ? '…' : show(stats.available)}
@@ -95,7 +104,8 @@ export default function Dashboard() {
 
         <div className="dash-card dash-users">
           <div className="dash-card-title">
-            <MdPeople /> Registered Users
+            <MdOutlinePeopleAlt />
+            <span>Registered Users</span>
           </div>
           <strong className="dash-number dash-lightblue">
             {loading ? '…' : show(stats.users)}
@@ -104,7 +114,8 @@ export default function Dashboard() {
 
         <div className="dash-card dash-occupied">
           <div className="dash-card-title">
-            <GiTombstone /> Occupied
+            <MdOutlineLock />
+            <span>Occupied</span>
           </div>
           <strong className="dash-number dash-orange">
             {loading ? '…' : show(stats.occupied)}
@@ -112,7 +123,10 @@ export default function Dashboard() {
         </div>
 
         <div className="dash-card dash-rating">
-          <div className="dash-card-title">Average rating</div>
+          <div className="dash-card-title">
+            <MdOutlineStarRate />
+            <span>Average Rating</span>
+          </div>
           <strong className="dash-number dash-green">
             {loading ? '…' : showAverage(stats.average)}
           </strong>

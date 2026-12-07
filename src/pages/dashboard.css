@@ -1,24 +1,27 @@
 .dash-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(100px, auto));
   grid-template-areas:
     'total available users'
     'occupied map map'
     'rating map map';
-  gap: 16px;
-  max-width: 900px;
+  gap: 12px;
+  max-width: 800px;
 }
 
 .dash-card {
-  background: rgba(225, 225, 225, 0.95);
-  border-radius: 14px;
-  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(230, 235, 225, 0.95);
+  border-radius: 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  gap: 4px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(27, 38, 76, 0.15);
 }
 
 .dash-total { grid-area: total; }
@@ -31,31 +34,48 @@
 .dash-card-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   font-weight: 700;
-  font-size: 1.05rem;
-  color: #111;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #1b264c;
 }
 
-.dash-number {
-  font-size: 2rem;
-  line-height: 1.1;
-}
-
-.dash-blue { color: #2e6a9e; }
-.dash-green { color: #6f8f3d; }
-.dash-lightblue { color: #5fa3c9; }
-.dash-orange { color: #f26b4b; }
-
-.dash-stars {
-  display: flex;
-  color: #111;
+.dash-card-title svg {
+  flex-shrink: 0;
   font-size: 1.4rem;
 }
 
+.dash-number {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.dash-blue { color: #3374b4; }
+.dash-green { color: #7a9445; }
+.dash-lightblue { color: #62a0c4; }
+.dash-orange { color: #ff5c34; }
+
+.dash-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+  color: #1b264c;
+  font-size: 1.3rem;
+}
+
 .dash-reviews {
-  font-size: 0.8rem;
+  margin: 0;
+  font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.2;
+  color: #59789f;
 }
 
 .dash-map {
@@ -65,11 +85,12 @@
   cursor: pointer;
   background-size: cover;
   background-position: center;
-  min-height: 320px;
 }
 
 .dash-map-label {
+  margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
-  color: #111;
+  line-height: 1.2;
+  color: #1b264c;
 }
