@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 import { MdSearch } from 'react-icons/md'
 import { supabase } from '../lib/supabase'
@@ -22,6 +21,10 @@ export default function UserManagement() {
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
+
+  // Manage modal state
+  const [selectedUser, setSelectedUser] = useState(null)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     fetchUsers()
@@ -135,6 +138,81 @@ export default function UserManagement() {
     }
   }
 
+  // Open the manage modal for a user
+  const handleManage = (user) => {
+    setSelectedUser(user)
+  }
+
+  // Change a user's status (activate / suspend / reactivate)
+  const updateStatus = async (newStatus) => {
+    if (!selectedUser) return
+
+    setSaving(true)
+
+    try {
+      const { data, error } = await supabase
+        .from('user_management')
+        .update({ status: newStatus })
+        .eq('id', selectedUser.id)
+        .select('id')
+
+      if (error) throw error
+
+      if (!data || data.length === 0) {
+        throw new Error(
+          'No account was updated. Check the RLS policies.'
+        )
+      }
+
+      setSelectedUser(null)
+      fetchUsers()
+
+    } catch (error) {
+      console.error('Error updating user:', error.message)
+      alert('Failed to update user. ' + error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Delete a user row from user_management
+  const handleDelete = async () => {
+    if (!selectedUser) return
+
+    const confirmed = window.confirm(
+      `Delete ${selectedUser.full_name || selectedUser.email}? This cannot be undone.`
+    )
+
+    if (!confirmed) return
+
+    setSaving(true)
+
+    try {
+      const { data, error } = await supabase
+        .from('user_management')
+        .delete()
+        .eq('id', selectedUser.id)
+        .select('id')
+
+      if (error) throw error
+
+      if (!data || data.length === 0) {
+        throw new Error(
+          'No account was deleted. Check the RLS policies.'
+        )
+      }
+
+      setSelectedUser(null)
+      fetchUsers()
+
+    } catch (error) {
+      console.error('Error deleting user:', error.message)
+      alert('Failed to delete user. ' + error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   // Pagination calculations
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const first = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
@@ -160,11 +238,6 @@ export default function UserManagement() {
   const handleStatus = (e) => {
     setStatus(e.target.value)
     setPage(1)
-  }
-
-  const handleManage = (id) => {
-    // TODO: Open the manage view for this user
-    console.log('Manage', id)
   }
 
   const show = (value) =>
@@ -319,7 +392,7 @@ export default function UserManagement() {
                       ) : (
                         <button
                           className="manage-link"
-                          onClick={() => handleManage(u.id)}
+                          onClick={() => handleManage(u)}
                         >
                           Manage
                         </button>
@@ -364,7 +437,76 @@ export default function UserManagement() {
           </div>
         </div>
       </section>
+
+      {selectedUser && (
+        <div
+          className="modal-overlay"
+          onClick={() => setSelectedUser(null)}
+        >
+          <div
+            className="modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Manage account</h2>
+
+            <p className="modal-name">
+              {selectedUser.full_name || 'No name provided'}
+            </p>
+            <p className="modal-email">{selectedUser.email}</p>
+
+            <p>
+              Current status:{' '}
+              <span className={`badge ${selectedUser.status.toLowerCase()}`}>
+                {selectedUser.status}
+              </span>
+            </p>
+
+            <div className="modal-actions">
+              {selectedUser.status === 'pending' && (
+                <button
+                  disabled={saving}
+                  onClick={() => updateStatus('active')}
+                >
+                  Activate account
+                </button>
+              )}
+
+              {selectedUser.status === 'active' && (
+                <button
+                  disabled={saving}
+                  onClick={() => updateStatus('suspended')}
+                >
+                  Suspend account
+                </button>
+              )}
+
+              {selectedUser.status === 'suspended' && (
+                <button
+                  disabled={saving}
+                  onClick={() => updateStatus('active')}
+                >
+                  Reactivate account
+                </button>
+              )}
+
+              <button
+                className="danger"
+                disabled={saving}
+                onClick={handleDelete}
+              >
+                Delete account
+              </button>
+
+              <button
+                className="cancel"
+                onClick={() => setSelectedUser(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }
-  
