@@ -253,7 +253,7 @@ export default function GraveManagement() {
               }
             >
               <option value="available">Available</option>
-              <option value="occupied">Osccupied</option>
+              <option value="occupied">Occupied</option>
             </select>
 
               <label>Latitude</label>
