@@ -97,7 +97,7 @@ export default function EmailConfirmation() {
             {verified && (
               <p style={styles.notice}>
                 Please wait for the administrator to review and approve
-                your application before accessing the admin portal.
+                your application.
               </p>
             )}
           </div>
