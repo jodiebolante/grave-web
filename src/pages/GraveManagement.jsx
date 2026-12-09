@@ -39,6 +39,7 @@ export default function GraveManagement() {
 
   const [showAddForm, setShowAddForm] = useState(false)
   const [newGrave, setNewGrave] = useState(EMPTY_GRAVE)
+  const [managedGrave, setManagedGrave] = useState(null)
 
   useEffect(() => {
     fetchGraves()
@@ -137,9 +138,50 @@ export default function GraveManagement() {
   }
 
   const handleManage = (plotNo) => {
-    // TODO: open the manage view for this plot
-    console.log('Manage', plotNo)
+  const grave = graves.find((g) => g.plot_no === plotNo)
+  if (!grave) return
+  setManagedGrave({
+    ...grave,
+    occupant: grave.occupant ?? '',
+    birth_date: grave.birth_date ?? '',
+    death_date: grave.death_date ?? '',
+    burial_date: grave.burial_date ?? '',
+    epitaph: grave.epitaph ?? '',
+    latitude: grave.latitude ?? '',
+    longitude: grave.longitude ?? '',
+  })
   }
+
+  const setManagedField = (field) => (e) =>
+    setManagedGrave({ ...managedGrave, [field]: e.target.value })
+
+  const handleManageSubmit = async (e) => {
+    e.preventDefault()
+
+  const { error } = await supabase
+    .from('grave_management')
+    .update({
+      section: managedGrave.section.trim(),
+      occupant: managedGrave.occupant.trim() || null,
+      birth_date: managedGrave.birth_date || null,
+      death_date: managedGrave.death_date || null,
+      burial_date: managedGrave.burial_date || null,
+      epitaph: managedGrave.epitaph.trim() || null,
+      status: managedGrave.status,
+      latitude: managedGrave.latitude === '' ? null : Number(managedGrave.latitude),
+      longitude: managedGrave.longitude === '' ? null : Number(managedGrave.longitude),
+    })
+    .eq('plot_no', managedGrave.plot_no)
+
+  if (error) {
+    console.error('Error updating grave plot:', error.message)
+    alert(error.message)
+    return
+  }
+
+  setManagedGrave(null)
+  fetchGraves()
+}
 
   const handleStatusChange = async (plotNo, newStatus) => {
     const { error } = await supabase
@@ -230,9 +272,8 @@ export default function GraveManagement() {
               value={newGrave.status}
               onChange={setField('status')}
             >
-              <option value="Available">Available</option>
-              <option value="Occupied">Occupied</option>
-              <option value="Unavailable">Unavailable</option>
+              <option value="available">Available</option>
+              <option value="occupied">Occupied</option>
             </select>
 
             <label>Latitude</label>
@@ -256,6 +297,57 @@ export default function GraveManagement() {
                 Cancel
               </button>
               <button type="submit">Save Grave Plot</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {managedGrave && (
+        <div className="grave-form-overlay" onClick={() => setManagedGrave(null)}>
+          <form
+            className="grave-form"
+            onSubmit={handleManageSubmit}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Manage Plot {managedGrave.plot_no}</h2>
+
+            <label>Occupant</label>
+            <input type="text" value={managedGrave.occupant} onChange={setManagedField('occupant')} />
+
+            <label>Section</label>
+            <input type="text" value={managedGrave.section} onChange={setManagedField('section')} required />
+
+            <label>Birth Date</label>
+            <input type="date" value={managedGrave.birth_date} onChange={setManagedField('birth_date')} />
+
+            <label>Death Date</label>
+            <input type="date" value={managedGrave.death_date} onChange={setManagedField('death_date')} />
+
+            <label>Burial Date</label>
+            <input type="date" value={managedGrave.burial_date} onChange={setManagedField('burial_date')} />
+
+            <label>Epitaph</label>
+            <textarea rows={3} value={managedGrave.epitaph} onChange={setManagedField('epitaph')} />
+
+            <label>Status</label>
+            <select
+              className={`status-input ${managedGrave.status.toLowerCase()}`}
+              value={managedGrave.status}
+              onChange={setManagedField('status')}
+            >
+              <option value="available">Available</option>
+              <option value="occupied">Occupied</option>
+            </select>
+
+            <label>Latitude</label>
+            <input type="number" step="any" value={managedGrave.latitude} onChange={setManagedField('latitude')} />
+
+            <label>Longitude</label>
+            <input type="number" step="any" value={managedGrave.longitude} onChange={setManagedField('longitude')} />
+
+            <div className="form-actions">
+              <button type="button" onClick={() => setManagedGrave(null)}>Cancel</button>
+              <button type="submit">Save Changes</button>
             </div>
           </form>
         </div>
@@ -356,9 +448,8 @@ export default function GraveManagement() {
                           handleStatusChange(g.plot_no, e.target.value)
                         }
                       >
-                        <option value="Available">Available</option>
-                        <option value="Occupied">Occupied</option>
-                        <option value="Unavailable">Unavailable</option>
+                        <option value="available">Available</option>
+                        <option value="occupied">Occupied</option>
                       </select>
                     </td>
                     <td>
