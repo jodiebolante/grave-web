@@ -176,22 +176,48 @@ export default function QRManagement() {
         </div>
       )}
 
-            {selectedQR && (
-        <div className="grave-form-overlay">
-          <div className="grave-form">
+                {selectedQR && (
+        <div className="qr-modal-overlay" onClick={() => setSelectedQR(null)}>
+          <div className="qr-modal" onClick={(e) => e.stopPropagation()}>
             <h2>QR Code</h2>
 
-            <QRCodeSVG value={selectedQR.link} size={200} />
+            <div className="qr-image-box">
+              <QRCodeSVG value={selectedQR.link} size={180} />
+            </div>
 
-            <p>{selectedQR.qr_id}</p>
-            <p>{selectedQR.link}</p>
-            <p>Status: {selectedQR.status}</p>
+            <div className="qr-info">
+              <div className="qr-info-row">
+                <span>QR ID</span>
+                <strong>{selectedQR.qr_id}</strong>
+              </div>
+              <div className="qr-info-row">
+                <span>Link</span>
+                <strong className="qr-info-link">{selectedQR.link}</strong>
+              </div>
+              <div className="qr-info-row">
+                <span>Status</span>
+                <span className={`badge ${selectedQR.status.toLowerCase()}`}>
+                  {selectedQR.status.charAt(0).toUpperCase() +
+                    selectedQR.status.slice(1)}
+                </span>
+              </div>
+            </div>
 
-            <div className="form-actions">
-              <button type="button" onClick={handleToggleStatus}>
+            <div className="qr-modal-actions">
+              <button
+                type="button"
+                className={
+                  selectedQR.status === 'active' ? 'qr-deactivate' : 'qr-activate'
+                }
+                onClick={handleToggleStatus}
+              >
                 {selectedQR.status === 'active' ? 'Deactivate' : 'Activate'}
               </button>
-              <button type="button" onClick={() => setSelectedQR(null)}>
+              <button
+                type="button"
+                className="qr-close"
+                onClick={() => setSelectedQR(null)}
+              >
                 Close
               </button>
             </div>

@@ -447,7 +447,7 @@ export default function UserManagement() {
             className="modal-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2>Manage account</h2>
+            <h2>Manage Account</h2>
 
             <p className="modal-name">
               {selectedUser.full_name || 'No name provided'}
