@@ -13,7 +13,7 @@ const EMPTY_GRAVE = {
   death_date: '',
   burial_date: '',
   epitaph: '',
-  status: 'Available',
+  status: 'available',
   latitude: '',
   longitude: '',
 }
@@ -59,9 +59,42 @@ export default function GraveManagement() {
     setGraves(data)
     setStats({
       total: data.length,
-      available: data.filter((g) => g.status === 'Available').length,
-      occupied: data.filter((g) => g.status === 'Occupied').length,
+      available: data.filter((g) => g.status === 'available').length,
+      occupied: data.filter((g) => g.status === 'occupied').length,
     })
+  }
+
+  // Creates a QR code for a plot, unless it already has one
+  const createQRForPlot = async (plotId) => {
+    const { data: existing, error: findError } = await supabase
+      .from('qr_management')
+      .select('id')
+      .eq('linked_plot', plotId)
+      .limit(1)
+
+    if (findError) {
+      console.error('Error checking QR code:', findError.message)
+      alert(findError.message)
+      return
+    }
+
+    if (existing.length > 0) return
+
+    const qrId = 'QR-' + String(plotId).padStart(4, '0')
+
+    const { error } = await supabase.from('qr_management').insert([
+      {
+        qr_id: qrId,
+        linked_plot: plotId,
+        link: 'grave://qr/' + qrId,
+        status: 'active',
+      },
+    ])
+
+    if (error) {
+      console.error('Error creating QR code:', error.message)
+      alert(error.message)
+    }
   }
 
   const filteredGraves = graves.filter((g) => {
@@ -112,20 +145,24 @@ export default function GraveManagement() {
   const handleAddSubmit = async (e) => {
     e.preventDefault()
 
-    const { error } = await supabase.from('grave_management').insert([
-      {
-        plot_no: newGrave.plot_no.trim(),
-        section: newGrave.section.trim(),
-        occupant: newGrave.occupant.trim() || null,
-        birth_date: newGrave.birth_date || null,
-        death_date: newGrave.death_date || null,
-        burial_date: newGrave.burial_date || null,
-        epitaph: newGrave.epitaph.trim() || null,
-        status: newGrave.status,
-        latitude: newGrave.latitude === '' ? null : Number(newGrave.latitude),
-        longitude: newGrave.longitude === '' ? null : Number(newGrave.longitude),
-      },
-    ])
+    const { data, error } = await supabase
+      .from('grave_management')
+      .insert([
+        {
+          plot_no: newGrave.plot_no.trim(),
+          section: newGrave.section.trim(),
+          occupant: newGrave.occupant.trim() || null,
+          birth_date: newGrave.birth_date || null,
+          death_date: newGrave.death_date || null,
+          burial_date: newGrave.burial_date || null,
+          epitaph: newGrave.epitaph.trim() || null,
+          status: newGrave.status,
+          latitude: newGrave.latitude === '' ? null : Number(newGrave.latitude),
+          longitude: newGrave.longitude === '' ? null : Number(newGrave.longitude),
+        },
+      ])
+      .select('id, status')
+      .single()
 
     if (error) {
       console.error('Error adding grave plot:', error.message)
@@ -133,23 +170,25 @@ export default function GraveManagement() {
       return
     }
 
+    if (data.status === 'occupied') await createQRForPlot(data.id)
+
     setShowAddForm(false)
     fetchGraves()
   }
 
   const handleManage = (plotNo) => {
-  const grave = graves.find((g) => g.plot_no === plotNo)
-  if (!grave) return
-  setManagedGrave({
-    ...grave,
-    occupant: grave.occupant ?? '',
-    birth_date: grave.birth_date ?? '',
-    death_date: grave.death_date ?? '',
-    burial_date: grave.burial_date ?? '',
-    epitaph: grave.epitaph ?? '',
-    latitude: grave.latitude ?? '',
-    longitude: grave.longitude ?? '',
-  })
+    const grave = graves.find((g) => g.plot_no === plotNo)
+    if (!grave) return
+    setManagedGrave({
+      ...grave,
+      occupant: grave.occupant ?? '',
+      birth_date: grave.birth_date ?? '',
+      death_date: grave.death_date ?? '',
+      burial_date: grave.burial_date ?? '',
+      epitaph: grave.epitaph ?? '',
+      latitude: grave.latitude ?? '',
+      longitude: grave.longitude ?? '',
+    })
   }
 
   const setManagedField = (field) => (e) =>
@@ -158,30 +197,32 @@ export default function GraveManagement() {
   const handleManageSubmit = async (e) => {
     e.preventDefault()
 
-  const { error } = await supabase
-    .from('grave_management')
-    .update({
-      section: managedGrave.section.trim(),
-      occupant: managedGrave.occupant.trim() || null,
-      birth_date: managedGrave.birth_date || null,
-      death_date: managedGrave.death_date || null,
-      burial_date: managedGrave.burial_date || null,
-      epitaph: managedGrave.epitaph.trim() || null,
-      status: managedGrave.status,
-      latitude: managedGrave.latitude === '' ? null : Number(managedGrave.latitude),
-      longitude: managedGrave.longitude === '' ? null : Number(managedGrave.longitude),
-    })
-    .eq('plot_no', managedGrave.plot_no)
+    const { error } = await supabase
+      .from('grave_management')
+      .update({
+        section: managedGrave.section.trim(),
+        occupant: managedGrave.occupant.trim() || null,
+        birth_date: managedGrave.birth_date || null,
+        death_date: managedGrave.death_date || null,
+        burial_date: managedGrave.burial_date || null,
+        epitaph: managedGrave.epitaph.trim() || null,
+        status: managedGrave.status,
+        latitude: managedGrave.latitude === '' ? null : Number(managedGrave.latitude),
+        longitude: managedGrave.longitude === '' ? null : Number(managedGrave.longitude),
+      })
+      .eq('plot_no', managedGrave.plot_no)
 
-  if (error) {
-    console.error('Error updating grave plot:', error.message)
-    alert(error.message)
-    return
+    if (error) {
+      console.error('Error updating grave plot:', error.message)
+      alert(error.message)
+      return
+    }
+
+    if (managedGrave.status === 'occupied') await createQRForPlot(managedGrave.id)
+
+    setManagedGrave(null)
+    fetchGraves()
   }
-
-  setManagedGrave(null)
-  fetchGraves()
-}
 
   const handleStatusChange = async (plotNo, newStatus) => {
     const { error } = await supabase
@@ -191,7 +232,13 @@ export default function GraveManagement() {
 
     if (error) {
       console.error('Error updating grave status:', error.message)
+      alert(error.message)
       return
+    }
+
+    if (newStatus === 'occupied') {
+      const grave = graves.find((g) => g.plot_no === plotNo)
+      if (grave) await createQRForPlot(grave.id)
     }
 
     fetchGraves()
@@ -437,7 +484,7 @@ export default function GraveManagement() {
                     </td>
                     <td>
                       <span className={`badge ${g.status.toLowerCase()}`}>
-                        {g.status}
+                        {g.status.charAt(0).toUpperCase() + g.status.slice(1)}
                       </span>
                     </td>
                     <td>

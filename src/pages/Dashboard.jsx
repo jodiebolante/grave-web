@@ -36,11 +36,16 @@ export default function Dashboard() {
   }
 
   const loadStats = async () => {
+    // The logged-in account, so it can be left out of Registered Users
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
     const [total, occupied, available, users, feedback] = await Promise.all([
       countRows('grave_management'),
       countRows('grave_management', (q) => q.ilike('status', 'occupied')),
       countRows('grave_management', (q) => q.ilike('status', 'available')),
-      countRows('user_management'),
+      countRows('user_management', (q) => (user ? q.neq('id', user.id) : q)),
       supabase.from('feedback_management').select('rating'),
     ])
 
