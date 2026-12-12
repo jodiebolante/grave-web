@@ -25,6 +25,7 @@ export default function UserManagement() {
   // Manage modal state
   const [selectedUser, setSelectedUser] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [modalError, setModalError] = useState('')
 
   useEffect(() => {
     fetchUsers()
@@ -82,7 +83,6 @@ export default function UserManagement() {
 
       setUsers(data || [])
       setTotalCount(count || 0)
-
     } catch (error) {
       console.error('Error fetching users:', error.message)
     } finally {
@@ -90,21 +90,22 @@ export default function UserManagement() {
     }
   }
 
-  // Approve a verified admin applicant
-  const handleApprove = async (user) => {
-    if (
-      !user.is_admin_applicant ||
-      !user.email_verified ||
-      user.status !== 'pending'
-    ) {
-      return
-    }
+  // Open the manage modal for a user (used by both Manage and Approve buttons)
+  const handleManage = (user) => {
+    setModalError('')
+    setSelectedUser(user)
+  }
 
-    const confirmed = window.confirm(
-      `Approve ${user.full_name || user.email} as an administrator?`
-    )
+  // Approve a verified admin applicant (called from the modal)
+  const handleApprove = async () => {
+    if (!selectedUser) return
 
-    if (!confirmed) return
+    const { is_admin_applicant, email_verified, status } = selectedUser
+
+    if (!is_admin_applicant || !email_verified || status !== 'pending') return
+
+    setSaving(true)
+    setModalError('')
 
     try {
       const { data, error } = await supabase
@@ -113,7 +114,7 @@ export default function UserManagement() {
           role: 'admin',
           status: 'active',
         })
-        .eq('id', user.id)
+        .eq('id', selectedUser.id)
         .eq('role', 'user')
         .eq('is_admin_applicant', true)
         .eq('email_verified', true)
@@ -128,19 +129,14 @@ export default function UserManagement() {
         )
       }
 
-      alert('Admin applicant approved successfully!')
-
+      setSelectedUser(null)
       fetchUsers()
-
     } catch (error) {
       console.error('Error approving admin applicant:', error.message)
-      alert('Failed to approve admin applicant. ' + error.message)
+      setModalError('Failed to approve admin applicant. ' + error.message)
+    } finally {
+      setSaving(false)
     }
-  }
-
-  // Open the manage modal for a user
-  const handleManage = (user) => {
-    setSelectedUser(user)
   }
 
   // Change a user's status (activate / suspend / reactivate)
@@ -148,6 +144,7 @@ export default function UserManagement() {
     if (!selectedUser) return
 
     setSaving(true)
+    setModalError('')
 
     try {
       const { data, error } = await supabase
@@ -159,17 +156,14 @@ export default function UserManagement() {
       if (error) throw error
 
       if (!data || data.length === 0) {
-        throw new Error(
-          'No account was updated. Check the RLS policies.'
-        )
+        throw new Error('No account was updated. Check the RLS policies.')
       }
 
       setSelectedUser(null)
       fetchUsers()
-
     } catch (error) {
       console.error('Error updating user:', error.message)
-      alert('Failed to update user. ' + error.message)
+      setModalError('Failed to update user. ' + error.message)
     } finally {
       setSaving(false)
     }
@@ -186,6 +180,7 @@ export default function UserManagement() {
     if (!confirmed) return
 
     setSaving(true)
+    setModalError('')
 
     try {
       const { data, error } = await supabase
@@ -197,17 +192,14 @@ export default function UserManagement() {
       if (error) throw error
 
       if (!data || data.length === 0) {
-        throw new Error(
-          'No account was deleted. Check the RLS policies.'
-        )
+        throw new Error('No account was deleted. Check the RLS policies.')
       }
 
       setSelectedUser(null)
       fetchUsers()
-
     } catch (error) {
       console.error('Error deleting user:', error.message)
-      alert('Failed to delete user. ' + error.message)
+      setModalError('Failed to delete user. ' + error.message)
     } finally {
       setSaving(false)
     }
@@ -243,6 +235,12 @@ export default function UserManagement() {
   const show = (value) =>
     value === null ? '—' : value.toLocaleString()
 
+  // Whether the selected user is a verified, pending admin applicant
+  const canApprove =
+    selectedUser?.is_admin_applicant &&
+    selectedUser?.email_verified &&
+    selectedUser?.status === 'pending'
+
   return (
     <>
       <h1 className="page-title">User Management</h1>
@@ -250,25 +248,19 @@ export default function UserManagement() {
       <div className="stats-row user-stats">
         <div className="stat-card">
           <span>Total users</span>
-          <strong className="stat-user-total">
-            {show(stats.total)}
-          </strong>
+          <strong className="stat-user-total">{show(stats.total)}</strong>
           <small>All portal accounts</small>
         </div>
 
         <div className="stat-card">
           <span>Active</span>
-          <strong className="stat-user-active">
-            {show(stats.active)}
-          </strong>
+          <strong className="stat-user-active">{show(stats.active)}</strong>
           <small>Ready to access the portal</small>
         </div>
 
         <div className="stat-card">
           <span>Pending</span>
-          <strong className="stat-user-pending">
-            {show(stats.pending)}
-          </strong>
+          <strong className="stat-user-pending">{show(stats.pending)}</strong>
           <small>Awaiting account activation</small>
         </div>
 
@@ -352,15 +344,11 @@ export default function UserManagement() {
                         {u.full_name || 'No name provided'}
                       </span>
 
-                      <span className="user-email">
-                        {u.email}
-                      </span>
+                      <span className="user-email">{u.email}</span>
                     </td>
 
                     <td>
-                      {u.is_admin_applicant
-                        ? 'Admin applicant'
-                        : 'Visitor'}
+                      {u.is_admin_applicant ? 'Admin applicant' : 'Visitor'}
                     </td>
 
                     <td>
@@ -369,34 +357,21 @@ export default function UserManagement() {
                       </span>
                     </td>
 
-                    <td>
-                      {u.email_verified
-                        ? 'Verified'
-                        : 'Not verified'}
-                    </td>
+                    <td>{u.email_verified ? 'Verified' : 'Not verified'}</td>
+
+                    <td>{u.last_active || 'Not yet signed in'}</td>
 
                     <td>
-                      {u.last_active || 'Not yet signed in'}
-                    </td>
-
-                    <td>
-                      {u.is_admin_applicant &&
-                      u.status === 'pending' &&
-                      u.email_verified ? (
-                        <button
-                          className="manage-link"
-                          onClick={() => handleApprove(u)}
-                        >
-                          Approve
-                        </button>
-                      ) : (
-                        <button
-                          className="manage-link"
-                          onClick={() => handleManage(u)}
-                        >
-                          Manage
-                        </button>
-                      )}
+                      <button
+                        className="manage-link"
+                        onClick={() => handleManage(u)}
+                      >
+                        {u.is_admin_applicant &&
+                        u.status === 'pending' &&
+                        u.email_verified
+                          ? 'Approve'
+                          : 'Manage'}
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -411,10 +386,7 @@ export default function UserManagement() {
           </span>
 
           <div className="pagination">
-            <button
-              disabled={page === 1}
-              onClick={() => setPage(page - 1)}
-            >
+            <button disabled={page === 1} onClick={() => setPage(page - 1)}>
               Previous
             </button>
 
@@ -439,14 +411,8 @@ export default function UserManagement() {
       </section>
 
       {selectedUser && (
-        <div
-          className="modal-overlay"
-          onClick={() => setSelectedUser(null)}
-        >
-          <div
-            className="modal-card"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="modal-overlay" onClick={() => setSelectedUser(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h2>Manage Account</h2>
 
             <p className="modal-name">
@@ -461,8 +427,16 @@ export default function UserManagement() {
               </span>
             </p>
 
+            {modalError && <p className="modal-error">{modalError}</p>}
+
             <div className="modal-actions">
-              {selectedUser.status === 'pending' && (
+              {canApprove && (
+                <button disabled={saving} onClick={handleApprove}>
+                  Approve as administrator
+                </button>
+              )}
+
+              {!canApprove && selectedUser.status === 'pending' && (
                 <button
                   disabled={saving}
                   onClick={() => updateStatus('active')}
