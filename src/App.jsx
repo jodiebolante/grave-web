@@ -9,6 +9,8 @@ import Login from './pages/Login'
 import DashboardLayout from './layouts/DashboardLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import Signup from './pages/Signup'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import EmailConfirmation from './pages/EmailConfirmation'
 
 // Temporary page until each real page is built
@@ -23,6 +25,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/email-confirmation" element={<EmailConfirmation />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
     <Route element={<ProtectedRoute />}>
       <Route element={<DashboardLayout />}>

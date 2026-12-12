@@ -52,7 +52,7 @@ export default function Login() {
       navigate('/dashboard')
 
     } catch (err) {
-      setError('Something went wrong. Please try again.')
+      setError(err.message || 'Something went wrong. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -89,7 +89,7 @@ export default function Login() {
       </form>
 
       <div className="auth-links">
-        <a href="#">Forgot password?</a>
+        <Link to="/forgot-password">Forgot password?</Link>
         <span>
           No account? <Link to="/signup">Sign Up</Link>
         </span>
