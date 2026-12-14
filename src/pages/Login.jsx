@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import { supabase } from '../lib/supabase'
+import { logActivity } from '../lib/activity'
 import PasswordInput from '../components/PasswordInput'
-
 
 export default function Login() {
   const navigate = useNavigate()
@@ -11,6 +11,9 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [keepSignedIn, setKeepSignedIn] = useState(
+    localStorage.getItem('grave-session-only') !== '1'
+  )
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -23,34 +26,40 @@ export default function Login() {
 
     setLoading(true)
     try {
-    const { data, error: loginError } =
-      await supabase.auth.signInWithPassword({ 
-        email, 
-        password 
+      if (keepSignedIn) {
+        localStorage.removeItem('grave-session-only')
+      } else {
+        localStorage.setItem('grave-session-only', '1')
+        document.cookie = 'grave-active=1; path=/'
+      }
+
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       })
-    
-    if (loginError){
-      throw loginError
-    }
 
-    const { data: userData, error: userError } = await supabase
-      .from('user_management')
-      .select('role, status')
-      .eq('id', data.user.id)
-      .single()
+      if (loginError) {
+        throw loginError
+      }
 
-    if (userError) {
-      await supabase.auth.signOut()
-      throw new Error('Unable to verify your account.')
-    }
+      const { data: userData, error: userError } = await supabase
+        .from('user_management')
+        .select('role, status')
+        .eq('id', data.user.id)
+        .single()
 
-    if (userData.role !== 'admin' || userData.status !== 'active') {
-      await supabase.auth.signOut()
-      throw new Error('You are not authorized to access this portal.')
-    }
+      if (userError) {
+        await supabase.auth.signOut()
+        throw new Error('Unable to verify your account.')
+      }
 
+      if (userData.role !== 'admin' || userData.status !== 'active') {
+        await supabase.auth.signOut()
+        throw new Error('You are not authorized to access this portal.')
+      }
+
+      await logActivity('login', 'Signed in to the administrator portal')
       navigate('/dashboard')
-
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.')
     } finally {
@@ -88,8 +97,27 @@ export default function Login() {
         </button>
       </form>
 
-      <div className="auth-links">
+      <div className="auth-options">
+        <label className="auth-check" htmlFor="keep-signed-in">
+          <input
+            id="keep-signed-in"
+            type="checkbox"
+            checked={keepSignedIn}
+            onChange={(e) => setKeepSignedIn(e.target.checked)}
+          />
+          <span>Keep me signed in</span>
+        </label>
         <Link to="/forgot-password">Forgot password?</Link>
+      </div>
+
+      <div className="auth-demo">
+        <strong>Demo account</strong>
+        <span>Email: hyacinthliu45@gmail.com</span>
+        <br />
+        <span>Password: ANGELMAE0624*</span>
+      </div>
+
+      <div className="auth-links">
         <span>
           No account? <Link to="/signup">Sign Up</Link>
         </span>

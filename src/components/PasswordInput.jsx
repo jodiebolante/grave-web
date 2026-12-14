@@ -1,14 +1,8 @@
 import { useState } from 'react'
-import { MdVisibility, MdVisibilityOff } from 'react-icons/md'
+import { MdOutlineVisibility, MdOutlineVisibilityOff } from 'react-icons/md'
 import './password-input.css'
 
-export default function PasswordInput({
-  id,
-  name,
-  placeholder,
-  value,
-  onChange,
-}) {
+export default function PasswordInput({ id, name, placeholder, value, onChange }) {
   const [show, setShow] = useState(false)
 
   return (
@@ -20,6 +14,7 @@ export default function PasswordInput({
         placeholder={placeholder}
         value={value}
         onChange={onChange}
+        autoComplete="current-password"
       />
 
       <button
@@ -27,8 +22,9 @@ export default function PasswordInput({
         className="eye-btn"
         onClick={() => setShow(!show)}
         aria-label={show ? 'Hide password' : 'Show password'}
+        aria-pressed={show}
       >
-        {show ? <MdVisibility /> : <MdVisibilityOff />}
+        {show ? <MdOutlineVisibilityOff /> : <MdOutlineVisibility />}
       </button>
     </div>
   )

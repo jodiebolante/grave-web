@@ -1,11 +1,38 @@
-import { useState, useEffect } from 'react'
-import { MdSearch } from 'react-icons/md'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  MdOutlineMap,
+  MdOutlineAdd,
+  MdOutlineEdit,
+  MdOutlineQrCode2,
+  MdOutlineDeleteOutline,
+  MdOutlineGridView,
+  MdOutlineCheckCircle,
+  MdOutlineLayers,
+  MdOutlineAccessTime,
+} from 'react-icons/md'
 import { supabase } from '../lib/supabase'
+import { formatDate } from '../lib/format'
+import {
+  PageHead,
+  StatGrid,
+  StatTile,
+  Panel,
+  PanelHead,
+  FilterForm,
+  Pill,
+  Avatar,
+  IconButton,
+  TableFooter,
+  Modal,
+  Field,
+} from '../components/ui'
+import { sectionLabel } from '../components/MapView'
 import './grave-management.css'
 
-const PAGE_SIZE = 8
+const PAGE_SIZE = 10
 
-const EMPTY_GRAVE = {
+const EMPTY = {
   plot_no: '',
   section: '',
   occupant: '',
@@ -18,51 +45,55 @@ const EMPTY_GRAVE = {
   longitude: '',
 }
 
-// Shows a date like "Jan 5, 2020" (or a dash if empty)
-const formatDate = (value) => {
-  if (!value) return '—'
-  const [y, m, d] = String(value).slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
+const yearOf = (d) => (d ? String(d).slice(0, 4) : '')
+
+const toPayload = (v) => ({
+  section: v.section.trim(),
+  occupant: v.occupant.trim() || null,
+  birth_date: v.birth_date || null,
+  death_date: v.death_date || null,
+  burial_date: v.burial_date || null,
+  epitaph: v.epitaph.trim() || null,
+  status: v.status,
+  latitude: v.latitude === '' ? null : Number(v.latitude),
+  longitude: v.longitude === '' ? null : Number(v.longitude),
+})
 
 export default function GraveManagement() {
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+
   const [graves, setGraves] = useState([])
-  const [stats, setStats] = useState({ total: null, available: null, occupied: null })
-
-  const [search, setSearch] = useState('')
-  const [section, setSection] = useState('all')
+  const [filters, setFilters] = useState({ q: params.get('q') || '', section: 'all', status: 'all' })
   const [page, setPage] = useState(1)
+  const [editing, setEditing] = useState(null) // { mode: 'add' | 'edit', values }
+  const [error, setError] = useState('')
 
-  const [showAddForm, setShowAddForm] = useState(false)
-  const [newGrave, setNewGrave] = useState(EMPTY_GRAVE)
-  const [managedGrave, setManagedGrave] = useState(null)
+  const fetchGraves = async () => {
+    const { data, error: err } = await supabase
+      .from('grave_management')
+      .select('*')
+      .order('plot_no', { ascending: true })
+    if (err) {
+      console.error('Error fetching graves:', err.message)
+      return
+    }
+    setGraves(data)
+  }
 
   useEffect(() => {
     fetchGraves()
   }, [])
 
-  const fetchGraves = async () => {
-    const { data, error } = await supabase
-      .from('grave_management')
-      .select('*')
-      .order('plot_no', { ascending: true })
-
-    if (error) {
-      console.error('Error fetching graves:', error.message)
-      return
+  // ?new=1 opens the Add form (used by shortcuts on other pages)
+  useEffect(() => {
+    if (params.get('new')) {
+      setEditing({ mode: 'add', values: EMPTY })
+      const next = new URLSearchParams(params)
+      next.delete('new')
+      setParams(next, { replace: true })
     }
-
-    setGraves(data)
-    setStats({
-      total: data.length,
-      available: data.filter((g) => g.status === 'available').length,
-      occupied: data.filter((g) => g.status === 'occupied').length,
-    })
-  }
+  }, [params, setParams])
 
   // Creates a QR code for a plot, unless it already has one
   const createQRForPlot = async (plotId) => {
@@ -71,441 +102,229 @@ export default function GraveManagement() {
       .select('id')
       .eq('linked_plot', plotId)
       .limit(1)
-
     if (findError) {
       console.error('Error checking QR code:', findError.message)
-      alert(findError.message)
       return
     }
-
     if (existing.length > 0) return
 
     const qrId = 'QR-' + String(plotId).padStart(4, '0')
-
-    const { error } = await supabase.from('qr_management').insert([
-      {
-        qr_id: qrId,
-        linked_plot: plotId,
-        link: 'grave://qr/' + qrId,
-        status: 'active',
-      },
+    const { error: insertError } = await supabase.from('qr_management').insert([
+      { qr_id: qrId, linked_plot: plotId, link: 'grave://qr/' + qrId, status: 'active' },
     ])
-
-    if (error) {
-      console.error('Error creating QR code:', error.message)
-      alert(error.message)
-    }
+    if (insertError) console.error('Error creating QR code:', insertError.message)
   }
 
-  const filteredGraves = graves.filter((g) => {
-    const searchValue = search.toLowerCase()
+  const count = (s) => graves.filter((g) => g.status === s).length
+  const total = graves.length
+  const sections = [...new Set(graves.map((g) => g.section).filter(Boolean))]
 
-    const matchesSearch =
-      g.plot_no?.toLowerCase().includes(searchValue) ||
-      g.section?.toLowerCase().includes(searchValue) ||
-      g.occupant?.toLowerCase().includes(searchValue)
-
-    const matchesSection = section === 'all' || g.section === section
-
-    return matchesSearch && matchesSection
+  const filtered = graves.filter((g) => {
+    const q = filters.q.trim().toLowerCase()
+    const okSearch =
+      !q ||
+      g.plot_no?.toLowerCase().includes(q) ||
+      g.occupant?.toLowerCase().includes(q) ||
+      g.epitaph?.toLowerCase().includes(q)
+    return (
+      okSearch &&
+      (filters.section === 'all' || g.section === filters.section) &&
+      (filters.status === 'all' || g.status === filters.status)
+    )
   })
 
-  const paginatedGraves = filteredGraves.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE
-  )
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const current = Math.min(page, totalPages)
+  const pageRows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const first = filtered.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1
+  const last = Math.min(current * PAGE_SIZE, filtered.length)
 
-  const sections = [...new Set(graves.map((g) => g.section).filter(Boolean))]
-  const totalPages = Math.max(1, Math.ceil(filteredGraves.length / PAGE_SIZE))
-  const first = filteredGraves.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
-  const last = Math.min(page * PAGE_SIZE, filteredGraves.length)
-
-  // Show up to 3 page numbers around the current page
-  const windowStart = Math.max(1, Math.min(page - 1, totalPages - 2))
-  const pageNumbers = []
-  for (let i = windowStart; i <= Math.min(totalPages, windowStart + 2); i++) {
-    pageNumbers.push(i)
-  }
-
-  const handleSearch = (e) => {
-    setSearch(e.target.value)
-    setPage(1)
-  }
-
-  const handleSection = (e) => {
-    setSection(e.target.value)
-    setPage(1)
-  }
-
-  const handleAdd = () => {
-    setNewGrave(EMPTY_GRAVE)
-    setShowAddForm(true)
-  }
-
-  const handleAddSubmit = async (e) => {
-    e.preventDefault()
-
-    const { data, error } = await supabase
-      .from('grave_management')
-      .insert([
-        {
-          plot_no: newGrave.plot_no.trim(),
-          section: newGrave.section.trim(),
-          occupant: newGrave.occupant.trim() || null,
-          birth_date: newGrave.birth_date || null,
-          death_date: newGrave.death_date || null,
-          burial_date: newGrave.burial_date || null,
-          epitaph: newGrave.epitaph.trim() || null,
-          status: newGrave.status,
-          latitude: newGrave.latitude === '' ? null : Number(newGrave.latitude),
-          longitude: newGrave.longitude === '' ? null : Number(newGrave.longitude),
-        },
-      ])
-      .select('id, status')
-      .single()
-
-    if (error) {
-      console.error('Error adding grave plot:', error.message)
-      alert(error.message)
-      return
-    }
-
-    if (data.status === 'occupied') await createQRForPlot(data.id)
-
-    setShowAddForm(false)
-    fetchGraves()
-  }
-
-  const handleManage = (plotNo) => {
-    const grave = graves.find((g) => g.plot_no === plotNo)
-    if (!grave) return
-    setManagedGrave({
-      ...grave,
-      occupant: grave.occupant ?? '',
-      birth_date: grave.birth_date ?? '',
-      death_date: grave.death_date ?? '',
-      burial_date: grave.burial_date ?? '',
-      epitaph: grave.epitaph ?? '',
-      latitude: grave.latitude ?? '',
-      longitude: grave.longitude ?? '',
+  const openEdit = (g) =>
+    setEditing({
+      mode: 'edit',
+      values: {
+        ...g,
+        occupant: g.occupant ?? '',
+        birth_date: g.birth_date ?? '',
+        death_date: g.death_date ?? '',
+        burial_date: g.burial_date ?? '',
+        epitaph: g.epitaph ?? '',
+        latitude: g.latitude ?? '',
+        longitude: g.longitude ?? '',
+      },
     })
-  }
 
-  const setManagedField = (field) => (e) =>
-    setManagedGrave({ ...managedGrave, [field]: e.target.value })
+  const setValue = (field) => (e) =>
+    setEditing({ ...editing, values: { ...editing.values, [field]: e.target.value } })
 
-  const handleManageSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
+    const v = editing.values
 
-    const { error } = await supabase
-      .from('grave_management')
-      .update({
-        section: managedGrave.section.trim(),
-        occupant: managedGrave.occupant.trim() || null,
-        birth_date: managedGrave.birth_date || null,
-        death_date: managedGrave.death_date || null,
-        burial_date: managedGrave.burial_date || null,
-        epitaph: managedGrave.epitaph.trim() || null,
-        status: managedGrave.status,
-        latitude: managedGrave.latitude === '' ? null : Number(managedGrave.latitude),
-        longitude: managedGrave.longitude === '' ? null : Number(managedGrave.longitude),
-      })
-      .eq('plot_no', managedGrave.plot_no)
-
-    if (error) {
-      console.error('Error updating grave plot:', error.message)
-      alert(error.message)
-      return
+    if (editing.mode === 'add') {
+      const { data, error: err } = await supabase
+        .from('grave_management')
+        .insert([{ plot_no: v.plot_no.trim(), ...toPayload(v) }])
+        .select('id, status')
+        .single()
+      if (err) {
+        setError(err.message)
+        return
+      }
+      if (data.status === 'occupied') await createQRForPlot(data.id)
+    } else {
+      const { error: err } = await supabase
+        .from('grave_management')
+        .update(toPayload(v))
+        .eq('id', v.id)
+      if (err) {
+        setError(err.message)
+        return
+      }
+      if (v.status === 'occupied') await createQRForPlot(v.id)
     }
 
-    if (managedGrave.status === 'occupied') await createQRForPlot(managedGrave.id)
-
-    setManagedGrave(null)
+    setEditing(null)
     fetchGraves()
   }
 
-  const handleStatusChange = async (plotNo, newStatus) => {
-    const { error } = await supabase
-      .from('grave_management')
-      .update({ status: newStatus })
-      .eq('plot_no', plotNo)
-
-    if (error) {
-      console.error('Error updating grave status:', error.message)
-      alert(error.message)
+  const handleDelete = async (g) => {
+    if (!window.confirm(`Delete plot ${g.plot_no}? This cannot be undone.`)) return
+    const { error: err } = await supabase.from('grave_management').delete().eq('id', g.id)
+    if (err) {
+      window.alert(err.message)
       return
     }
-
-    if (newStatus === 'occupied') {
-      const grave = graves.find((g) => g.plot_no === plotNo)
-      if (grave) await createQRForPlot(grave.id)
-    }
-
     fetchGraves()
   }
 
-  const setField = (field) => (e) =>
-    setNewGrave({ ...newGrave, [field]: e.target.value })
+  const handleQR = async (g) => {
+    await createQRForPlot(g.id)
+    navigate(`/qr?q=${encodeURIComponent(g.plot_no)}`)
+  }
 
-  const show = (value) => (value === null ? '—' : value.toLocaleString())
+  const formId = 'grave-form'
 
   return (
     <>
-      <h1 className="page-title">Grave Management</h1>
+      <PageHead
+        title="Grave management"
+        description="Every plot in the park, with the occupant, burial dates, and memorial details attached to it."
+      >
+        <Link className="btn" to="/map">
+          <MdOutlineMap /> Open map
+        </Link>
+        <button type="button" className="btn btn-primary" onClick={() => setEditing({ mode: 'add', values: EMPTY })}>
+          <MdOutlineAdd /> Add grave plot
+        </button>
+      </PageHead>
 
-      {showAddForm && (
-        <div className="grave-form-overlay" onClick={() => setShowAddForm(false)}>
-          <form
-            className="grave-form"
-            onSubmit={handleAddSubmit}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2>Add Grave Plot</h2>
+      <StatGrid>
+        <StatTile tone="blue" label="Total graves" value={total} note={`Across ${sections.length} sections`} icon={<MdOutlineGridView />} />
+        <StatTile
+          tone="green"
+          label="Occupied"
+          value={count('occupied')}
+          note={`${total ? Math.round((count('occupied') / total) * 100) : 0}% of all plots`}
+          icon={<MdOutlineCheckCircle />}
+        />
+        <StatTile tone="lime" label="Available" value={count('available')} note="Ready for a new record" icon={<MdOutlineLayers />} />
+        <StatTile tone="cream" label="Reserved" value={count('reserved')} note="Held by pre-need families" icon={<MdOutlineAccessTime />} />
+      </StatGrid>
 
-            <label>Plot Number</label>
-            <input
-              type="text"
-              value={newGrave.plot_no}
-              onChange={setField('plot_no')}
-              required
-            />
-
-            <label>Occupant</label>
-            <input
-              type="text"
-              value={newGrave.occupant}
-              onChange={setField('occupant')}
-            />
-
-            <label>Section</label>
-            <input
-              type="text"
-              value={newGrave.section}
-              onChange={setField('section')}
-              required
-            />
-
-            <label>Birth Date</label>
-            <input
-              type="date"
-              value={newGrave.birth_date}
-              onChange={setField('birth_date')}
-            />
-
-            <label>Death Date</label>
-            <input
-              type="date"
-              value={newGrave.death_date}
-              onChange={setField('death_date')}
-            />
-
-            <label>Burial Date</label>
-            <input
-              type="date"
-              value={newGrave.burial_date}
-              onChange={setField('burial_date')}
-            />
-
-            <label>Epitaph</label>
-            <textarea
-              rows={3}
-              value={newGrave.epitaph}
-              onChange={setField('epitaph')}
-            />
-
-            <label>Status</label>
-            <select
-              className={`status-input ${newGrave.status.toLowerCase()}`}
-              value={newGrave.status}
-              onChange={setField('status')}
-            >
-              <option value="available">Available</option>
-              <option value="occupied">Occupied</option>
-            </select>
-
-            <label>Latitude</label>
-            <input
-              type="number"
-              step="any"
-              value={newGrave.latitude}
-              onChange={setField('latitude')}
-            />
-
-            <label>Longitude</label>
-            <input
-              type="number"
-              step="any"
-              value={newGrave.longitude}
-              onChange={setField('longitude')}
-            />
-
-            <div className="form-actions">
-              <button type="button" onClick={() => setShowAddForm(false)}>
-                Cancel
-              </button>
-              <button type="submit">Save Grave Plot</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {managedGrave && (
-        <div className="grave-form-overlay" onClick={() => setManagedGrave(null)}>
-          <form
-            className="grave-form"
-            onSubmit={handleManageSubmit}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2>Manage Plot {managedGrave.plot_no}</h2>
-
-            <label>Occupant</label>
-            <input type="text" value={managedGrave.occupant} onChange={setManagedField('occupant')} />
-
-            <label>Section</label>
-            <input type="text" value={managedGrave.section} onChange={setManagedField('section')} required />
-
-            <label>Birth Date</label>
-            <input type="date" value={managedGrave.birth_date} onChange={setManagedField('birth_date')} />
-
-            <label>Death Date</label>
-            <input type="date" value={managedGrave.death_date} onChange={setManagedField('death_date')} />
-
-            <label>Burial Date</label>
-            <input type="date" value={managedGrave.burial_date} onChange={setManagedField('burial_date')} />
-
-            <label>Epitaph</label>
-            <textarea rows={3} value={managedGrave.epitaph} onChange={setManagedField('epitaph')} />
-
-            <label>Status</label>
-            <select
-              className={`status-input ${managedGrave.status.toLowerCase()}`}
-              value={managedGrave.status}
-              onChange={setManagedField('status')}
-            >
-              <option value="available">Available</option>
-              <option value="occupied">Occupied</option>
-            </select>
-
-            <label>Latitude</label>
-            <input type="number" step="any" value={managedGrave.latitude} onChange={setManagedField('latitude')} />
-
-            <label>Longitude</label>
-            <input type="number" step="any" value={managedGrave.longitude} onChange={setManagedField('longitude')} />
-
-            <div className="form-actions">
-              <button type="button" onClick={() => setManagedGrave(null)}>Cancel</button>
-              <button type="submit">Save Changes</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div className="stats-row">
-        <div className="stat-card">
-          <span>Total Graves</span>
-          <strong className="stat-total">{show(stats.total)}</strong>
-        </div>
-        <div className="stat-card">
-          <span>Available</span>
-          <strong className="stat-available">{show(stats.available)}</strong>
-        </div>
-        <div className="stat-card">
-          <span>Occupied</span>
-          <strong className="stat-occupied">{show(stats.occupied)}</strong>
-        </div>
-      </div>
-
-      <section className="grave-panel">
-        <div className="grave-toolbar">
-          <div className="search-box">
-            <MdSearch />
-            <input
-              type="text"
-              placeholder="Search by plot number, section, or name"
-              value={search}
-              onChange={handleSearch}
-            />
-          </div>
-
-          <select
-            className="section-filter"
-            value={section}
-            onChange={handleSection}
-          >
-            <option value="all">All sections</option>
-            {sections.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-
-          <button className="add-btn" onClick={handleAdd}>
-            Add grave plot
-          </button>
-        </div>
+      <Panel>
+        <PanelHead title="All grave plots" subtitle="Search and filter the burial register">
+          <FilterForm
+            key={filters.q}
+            placeholder="Name, plot no., or epitaph…"
+            values={filters}
+            onApply={(v) => {
+              setFilters(v)
+              setPage(1)
+            }}
+            selects={[
+              {
+                key: 'section',
+                label: 'Section',
+                options: [{ value: 'all', label: 'All sections' }, ...sections.map((s) => ({ value: s, label: s }))],
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                options: [
+                  { value: 'all', label: 'Any status' },
+                  { value: 'occupied', label: 'Occupied' },
+                  { value: 'available', label: 'Available' },
+                  { value: 'reserved', label: 'Reserved' },
+                ],
+              },
+            ]}
+          />
+        </PanelHead>
 
         <div className="table-wrap">
-          <table className="grave-table">
+          <table className="data-table">
             <thead>
               <tr>
-                <th>Plot No.</th>
+                <th>Plot no.</th>
                 <th>Section</th>
                 <th>Occupant</th>
-                <th>Birth Date</th>
-                <th>Death Date</th>
-                <th>Burial Date</th>
+                <th>Birth date</th>
+                <th>Death date</th>
+                <th>Burial date</th>
                 <th>Epitaph</th>
                 <th>Status</th>
-                <th>Change Status</th>
-                <th>Actions</th>
+                <th className="right">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredGraves.length === 0 ? (
+              {pageRows.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="empty-row">
-                    No grave plots to show yet.
-                  </td>
+                  <td colSpan={9} className="empty">No grave plots to show.</td>
                 </tr>
               ) : (
-                paginatedGraves.map((g) => (
-                  <tr key={g.plot_no}>
-                    <td className="plot-no">{g.plot_no}</td>
-                    <td>{g.section}</td>
+                pageRows.map((g) => (
+                  <tr key={g.id}>
+                    <td><span className="plot-no">{g.plot_no}</span></td>
                     <td>
-                      <span className="occupant">{g.occupant || 'None'}</span>
+                      <div className="section-cell">
+                        <span className="section-letter">{String(g.section || '?').charAt(0).toUpperCase()}</span>
+                        <span>{g.section ? sectionLabel(g.section) : '—'}</span>
+                      </div>
+                    </td>
+                    <td>
+                      {g.occupant ? (
+                        <div className="cell-flex">
+                          <Avatar name={g.occupant} color="#7a9445" size={34} />
+                          <div>
+                            <span className="cell-main">{g.occupant}</span>
+                            {(g.birth_date || g.death_date) && (
+                              <span className="cell-sub">
+                                {yearOf(g.birth_date) || '?'} — {yearOf(g.death_date) || '?'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="muted">— No occupant —</span>
+                      )}
                     </td>
                     <td className="date-cell">{formatDate(g.birth_date)}</td>
                     <td className="date-cell">{formatDate(g.death_date)}</td>
                     <td className="date-cell">{formatDate(g.burial_date)}</td>
-                    <td className="epitaph-cell" title={g.epitaph || ''}>
-                      {g.epitaph || '—'}
-                    </td>
+                    <td className="epitaph-cell" title={g.epitaph || ''}>{g.epitaph || '—'}</td>
+                    <td><Pill status={g.status} /></td>
                     <td>
-                      <span className={`badge ${g.status.toLowerCase()}`}>
-                        {g.status.charAt(0).toUpperCase() + g.status.slice(1)}
-                      </span>
-                    </td>
-                    <td>
-                      <select
-                        className="status-select"
-                        value={g.status}
-                        onChange={(e) =>
-                          handleStatusChange(g.plot_no, e.target.value)
-                        }
-                      >
-                        <option value="available">Available</option>
-                        <option value="occupied">Occupied</option>
-                      </select>
-                    </td>
-                    <td>
-                      <button
-                        className="manage-link"
-                        onClick={() => handleManage(g.plot_no)}
-                      >
-                        Manage
-                      </button>
+                      <div className="actions-cell">
+                        <IconButton label="Edit plot" onClick={() => openEdit(g)}><MdOutlineEdit /></IconButton>
+                        {g.status === 'occupied' && (
+                          <IconButton label="QR label" onClick={() => handleQR(g)}><MdOutlineQrCode2 /></IconButton>
+                        )}
+                        <IconButton label="Delete plot" danger onClick={() => handleDelete(g)}>
+                          <MdOutlineDeleteOutline />
+                        </IconButton>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -514,33 +333,67 @@ export default function GraveManagement() {
           </table>
         </div>
 
-        <div className="grave-footer">
-          <span>
-            Showing {first}–{last} of {filteredGraves.length.toLocaleString()} plots
-          </span>
+        <TableFooter
+          summary={`Showing ${first}–${last} of ${filtered.length.toLocaleString()} plots`}
+          page={current}
+          totalPages={totalPages}
+          onChange={setPage}
+        />
+      </Panel>
 
-          <div className="pagination">
-            <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-              Previous
-            </button>
-            {pageNumbers.map((n) => (
-              <button
-                key={n}
-                className={n === page ? 'page-num active' : 'page-num'}
-                onClick={() => setPage(n)}
-              >
-                {n}
+      {editing && (
+        <Modal
+          wide
+          title={editing.mode === 'add' ? 'Add grave plot' : `Edit plot ${editing.values.plot_no}`}
+          onClose={() => setEditing(null)}
+          footer={
+            <>
+              <button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
+              <button type="submit" form={formId} className="btn btn-primary">
+                {editing.mode === 'add' ? 'Save grave plot' : 'Save changes'}
               </button>
-            ))}
-            <button
-              disabled={page === totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      </section>
+            </>
+          }
+        >
+          <form id={formId} onSubmit={handleSubmit} className="form-grid">
+            <Field label="Plot number" htmlFor="g-plot">
+              <input id="g-plot" type="text" value={editing.values.plot_no} onChange={setValue('plot_no')} disabled={editing.mode === 'edit'} required />
+            </Field>
+            <Field label="Section" htmlFor="g-section">
+              <input id="g-section" type="text" value={editing.values.section} onChange={setValue('section')} required />
+            </Field>
+            <Field label="Occupant" htmlFor="g-occupant" full>
+              <input id="g-occupant" type="text" value={editing.values.occupant} onChange={setValue('occupant')} />
+            </Field>
+            <Field label="Birth date" htmlFor="g-birth">
+              <input id="g-birth" type="date" value={editing.values.birth_date} onChange={setValue('birth_date')} />
+            </Field>
+            <Field label="Death date" htmlFor="g-death">
+              <input id="g-death" type="date" value={editing.values.death_date} onChange={setValue('death_date')} />
+            </Field>
+            <Field label="Burial date" htmlFor="g-burial">
+              <input id="g-burial" type="date" value={editing.values.burial_date} onChange={setValue('burial_date')} />
+            </Field>
+            <Field label="Status" htmlFor="g-status">
+              <select id="g-status" value={editing.values.status} onChange={setValue('status')}>
+                <option value="available">Available</option>
+                <option value="occupied">Occupied</option>
+                <option value="reserved">Reserved</option>
+              </select>
+            </Field>
+            <Field label="Epitaph" htmlFor="g-epitaph" full>
+              <textarea id="g-epitaph" rows={3} value={editing.values.epitaph} onChange={setValue('epitaph')} />
+            </Field>
+            <Field label="Latitude" htmlFor="g-lat">
+              <input id="g-lat" type="number" step="any" value={editing.values.latitude} onChange={setValue('latitude')} />
+            </Field>
+            <Field label="Longitude" htmlFor="g-lng">
+              <input id="g-lng" type="number" step="any" value={editing.values.longitude} onChange={setValue('longitude')} />
+            </Field>
+          </form>
+          {error && <p className="form-error">{error}</p>}
+        </Modal>
+      )}
     </>
   )
 }

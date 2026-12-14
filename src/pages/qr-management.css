@@ -1,154 +1,112 @@
-.stat-active { color: #7a9445; }
-.stat-inactive { color: #ff5c34; }
-
-.grave-table th.qr-link-head {
-  text-align: left;
-}
-
-.grave-table td.qr-id {
-  text-align: left;
-  font-size: 13px;
-  font-weight: 700;
-  color: #1b264c;
-}
-
-.grave-table td.qr-link {
-  text-align: left;
-  font-size: 12px;
-  color: #3374b4;
-  word-break: break-all;
-}
-
-.badge.active {
-  background: #dff478;
-  color: #243c2c;
-}
-
-.badge.inactive {
-  background: #e6ebe1;
-  color: #59789f;
-}
-/* QR code popup */
-.qr-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: transparent;
-}
-
-.qr-modal {
-  width: 360px;
-  max-width: 90%;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 22px;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
-}
-
-.qr-modal h2 {
-  margin: 0 0 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e6ebe1;
-  font-size: 20px;
-  font-weight: 700;
-  color: #7a9445;
-}
-
-.qr-image-box {
-  display: flex;
-  justify-content: center;
-  padding: 16px;
-  border-radius: 12px;
-  background: #e6ebe1;
-}
-
-.qr-image-box svg {
-  padding: 10px;
+.qr-thumb {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 3px;
+  border: 1px solid var(--line);
   border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.qr-thumb:hover {
+  border-color: var(--blue);
+}
+
+.link-code {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #eef2e6;
+  font-size: 13px;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.qr-big {
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--sage);
+}
+
+.qr-big svg {
+  padding: 12px;
+  border-radius: 12px;
   background: #fff;
 }
 
 .qr-info {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
+  margin: 16px 0 0;
 }
 
-.qr-info-row {
+.qr-info div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--sage);
+  font-size: 14px;
 }
 
-.qr-info-row > span:first-child {
-  color: #59789f;
+.qr-info dt {
+  color: var(--muted);
 }
 
-.qr-info-row strong {
-  color: #1b264c;
-}
-
-.qr-info-link {
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qr-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid #e6ebe1;
-}
-
-.qr-modal-actions button {
-  padding: 9px 18px;
-  border-radius: 6px;
-  font-size: 13px;
+.qr-info dd {
+  margin: 0;
   font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s ease;
 }
 
-.qr-modal-actions .qr-deactivate {
-  border: 1px solid #ff5c34;
-  background: #fff;
-  color: #ff5c34;
+.qr-info .break {
+  max-width: 240px;
+  word-break: break-all;
+  text-align: right;
 }
 
-.qr-modal-actions .qr-deactivate:hover {
-  background: #ff5c34;
-  color: #fff;
+/* Printable labels */
+.print-sheet {
+  display: none;
 }
 
-.qr-modal-actions .qr-activate {
-  border: 1px solid #7a9445;
-  background: #7a9445;
-  color: #fff;
-}
+@media print {
+  body * {
+    visibility: hidden;
+  }
 
-.qr-modal-actions .qr-activate:hover {
-  background: #243c2c;
-  border-color: #243c2c;
-}
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
 
-.qr-modal-actions .qr-close {
-  border: none;
-  background: #e6ebe1;
-  color: #1b264c;
-}
+  .print-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+    padding: 16px;
+    background: #fff;
+  }
 
-.qr-modal-actions .qr-close:hover {
-  background: #d3dccb;
+  .print-label {
+    padding: 14px;
+    border: 1px dashed #888;
+    text-align: center;
+    break-inside: avoid;
+    color: #000;
+  }
+
+  .print-label p {
+    margin: 4px 0 0;
+    font-size: 12px;
+  }
+
+  .print-label .print-id {
+    font-size: 14px;
+    font-weight: 700;
+  }
 }

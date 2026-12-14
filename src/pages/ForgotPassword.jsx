@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { MdArrowForward } from 'react-icons/md'
 import AuthLayout from '../components/AuthLayout'
 import { supabase } from '../lib/supabase'
 
@@ -35,10 +36,10 @@ export default function ForgotPassword() {
   return (
     <AuthLayout
       title="Forgot Password"
-      subtitle="Enter your email and we'll send you a reset link"
+      subtitle="Enter your email and we'll send you a reset link."
     >
       <form onSubmit={handleSubmit}>
-        <label htmlFor="email">Email</label>
+        <label htmlFor="email">Email address</label>
         <input
           id="email"
           type="email"
@@ -51,13 +52,13 @@ export default function ForgotPassword() {
         {message && <p className="auth-success">{message}</p>}
 
         <button type="submit" disabled={loading}>
-          {loading ? 'Sending...' : 'Send Reset Link'}
+          {loading ? 'Sending...' : (<>Send Reset Link <MdArrowForward aria-hidden="true" /></>)}
         </button>
       </form>
 
-      <div className="auth-links">
+      <p className="auth-switch">
         <Link to="/login">Back to Log In</Link>
-      </div>
+      </p>
     </AuthLayout>
   )
 }
