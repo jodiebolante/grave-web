@@ -31,6 +31,7 @@ import {
   Note,
 } from '../components/ui'
 import './qr-management.css'
+import { logActivity } from '../lib/activity'
 
 const PAGE_SIZE = 10
 
@@ -46,6 +47,9 @@ export default function QRManagement() {
   const [printItems, setPrintItems] = useState([])
   const [copied, setCopied] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const fetchQRCodes = async () => {
     const { data, error } = await supabase
@@ -101,6 +105,7 @@ export default function QRManagement() {
       window.alert(error.message)
       return
     }
+    logActivity('create', 'Created a QR code')
     setShowAdd(false)
     setNewPlot('')
     fetchQRCodes()
@@ -121,6 +126,7 @@ export default function QRManagement() {
       window.alert(error.message)
       return
     }
+    logActivity('create', `Generated ${missing.length} QR code${missing.length === 1 ? '' : 's'}`)
     fetchQRCodes()
     fetchAvailablePlots()
   }
@@ -133,16 +139,28 @@ export default function QRManagement() {
       return
     }
     if (selectedQR?.id === q.id) setSelectedQR({ ...selectedQR, status })
+    logActivity('update', `${status === 'active' ? 'Activated' : 'Deactivated'} ${q.qr_id}`)
     fetchQRCodes()
   }
 
-  const handleDelete = async (q) => {
-    if (!window.confirm(`Delete ${q.qr_id}? The printed label will stop working.`)) return
-    const { error } = await supabase.from('qr_management').delete().eq('id', q.id)
+  const requestDelete = (q) => {
+  setDeleteError('')
+  setDeleteTarget(q)
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    setDeleteError('')
+    const { error } = await supabase.from('qr_management').delete().eq('id', deleteTarget.id)
+    setDeleting(false)
     if (error) {
-      window.alert(error.message)
+      setDeleteError('Failed to delete QR code. ' + error.message)
       return
     }
+    logActivity('delete', `Deleted QR code ${deleteTarget.qr_id}`)
+    if (selectedQR?.id === deleteTarget.id) setSelectedQR(null)
+    setDeleteTarget(null)
     fetchQRCodes()
     fetchAvailablePlots()
   }
@@ -294,7 +312,7 @@ export default function QRManagement() {
                         <IconButton label={q.status === 'active' ? 'Deactivate' : 'Activate'} onClick={() => toggleStatus(q)}>
                           {q.status === 'active' ? <MdOutlineVisibilityOff /> : <MdOutlineVisibility />}
                         </IconButton>
-                        <IconButton label="Delete" danger onClick={() => handleDelete(q)}><MdOutlineDeleteOutline /></IconButton>
+                        <IconButton label="Delete" danger onClick={() => requestDelete(q)}><MdOutlineDeleteOutline /></IconButton>
                       </div>
                     </td>
                   </tr>
@@ -386,6 +404,40 @@ export default function QRManagement() {
           </div>
         ))}
       </div>
+
+      {deleteTarget && (
+        <Modal
+          title="Delete QR code"
+          onClose={() => !deleting && setDeleteTarget(null)}
+          footer={
+            <>
+              <button type="button" className="btn" disabled={deleting} onClick={() => setDeleteTarget(null)}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger" disabled={deleting} onClick={confirmDelete}>
+                {deleting ? 'Deleting…' : 'Delete QR code'}
+              </button>
+            </>
+          }
+        >
+          <div className="cell-flex">
+            <div className="qr-thumb">
+              <QRCodeSVG value={deleteTarget.link} size={44} />
+            </div>
+            <div>
+              <span className="cell-main">{deleteTarget.qr_id}</span>
+              <span className="cell-sub">
+                Plot {deleteTarget.grave_management?.plot_no || deleteTarget.linked_plot}
+                {deleteTarget.grave_management?.occupant ? ` · ${deleteTarget.grave_management.occupant}` : ''}
+              </span>
+            </div>
+          </div>
+          <p className="invite-text">
+            Are you sure you want to delete this QR code? The printed label will stop working. This cannot be undone.
+          </p>
+          {deleteError && <p className="form-error">{deleteError}</p>}
+        </Modal>
+      )}
     </>
   )
 }

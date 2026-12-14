@@ -30,6 +30,7 @@ import {
   Note,
 } from '../components/ui'
 import './user-management.css'
+import { logActivity } from '../lib/activity'
 
 const PAGE_SIZE = 10
 
@@ -47,6 +48,8 @@ export default function UserManagement() {
   const [modalError, setModalError] = useState('')
   const [showInvite, setShowInvite] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setMeId(data?.user?.id ?? null))
@@ -114,6 +117,7 @@ export default function UserManagement() {
       if (!data || data.length === 0) {
         throw new Error('No account was updated. Check the account status and permissions.')
       }
+      logActivity('approve', `Approved ${u.email} as administrator`)
       setSelectedUser(null)
       fetchUsers()
     } catch (err) {
@@ -136,6 +140,7 @@ export default function UserManagement() {
         .select('id')
       if (error) throw error
       if (!data || data.length === 0) throw new Error('No account was updated. Check the RLS policies.')
+      logActivity('update', `Changed ${u.email} to ${newStatus}`)
       setSelectedUser(null)
       fetchUsers()
     } catch (err) {
@@ -146,23 +151,27 @@ export default function UserManagement() {
     }
   }
 
-  const handleDelete = async (u) => {
-    if (!window.confirm(`Delete ${u.full_name || u.email}? This cannot be undone.`)) return
+ const requestDelete = (u) => {
+  setDeleteError('')
+  setSelectedUser(null) // close the Manage modal if it's open
+  setDeleteTarget(u)
+}
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
     setSaving(true)
-    setModalError('')
+    setDeleteError('')
     try {
-      const { data, error } = await supabase
-        .from('user_management')
-        .delete()
-        .eq('id', u.id)
-        .select('id')
+      const { error } = await supabase.rpc('admin_delete_user', {
+        target_id: deleteTarget.id,
+      })
       if (error) throw error
-      if (!data || data.length === 0) throw new Error('No account was deleted. Check the RLS policies.')
-      setSelectedUser(null)
+      logActivity('delete', `Deleted account ${deleteTarget.email}`)
+      setDeleteTarget(null)
       fetchUsers()
     } catch (err) {
       console.error('Error deleting user:', err.message)
-      window.alert('Failed to delete user. ' + err.message)
+      setDeleteError('Failed to delete user. ' + err.message)
     } finally {
       setSaving(false)
     }
@@ -314,7 +323,7 @@ export default function UserManagement() {
                           </button>
                         )}
                         {!isSelf(u) && (
-                          <IconButton label="Delete account" danger onClick={() => handleDelete(u)}>
+                          <IconButton label="Delete account" danger onClick={() => requestDelete(u)}>
                             <MdOutlineDeleteOutline />
                           </IconButton>
                         )}
@@ -385,7 +394,7 @@ export default function UserManagement() {
               </button>
             )}
             {!isSelf(selectedUser) && (
-              <button type="button" className="btn btn-danger" disabled={saving} onClick={() => handleDelete(selectedUser)}>
+              <button type="button" className="btn btn-danger" disabled={saving} onClick={() => requestDelete(selectedUser)}>
                 Delete account
               </button>
             )}
@@ -411,6 +420,39 @@ export default function UserManagement() {
           </div>
         </Modal>
       )}
+
+      {deleteTarget && (
+    <Modal
+      title="Delete account"
+      onClose={() => !saving && setDeleteTarget(null)}
+      footer={
+        <>
+          <button type="button" className="btn" disabled={saving} onClick={() => setDeleteTarget(null)}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-danger" disabled={saving} onClick={confirmDelete}>
+            {saving ? 'Deleting…' : 'Delete account'}
+          </button>
+        </>
+      }
+    >
+      <div className="cell-flex manage-who">
+        <Avatar
+          name={deleteTarget.full_name || deleteTarget.email}
+          color={deleteTarget.avatar_color || undefined}
+          size={46}
+        />
+        <div>
+          <span className="cell-main">{deleteTarget.full_name || 'No name provided'}</span>
+          <span className="cell-sub">{deleteTarget.email}</span>
+        </div>
+      </div>
+      <p className="invite-text">
+        Are you sure you want to delete this account? This cannot be undone.
+      </p>
+      {deleteError && <p className="form-error">{deleteError}</p>}
+    </Modal>
+  )}
     </>
   )
 }

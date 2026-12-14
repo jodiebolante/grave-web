@@ -29,6 +29,7 @@ import {
 } from '../components/ui'
 import { sectionLabel } from '../components/MapView'
 import './grave-management.css'
+import { logActivity } from '../lib/activity'
 
 const PAGE_SIZE = 10
 
@@ -68,6 +69,9 @@ export default function GraveManagement() {
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState(null) // { mode: 'add' | 'edit', values }
   const [error, setError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const fetchGraves = async () => {
     const { data, error: err } = await supabase
@@ -185,17 +189,36 @@ export default function GraveManagement() {
       if (v.status === 'occupied') await createQRForPlot(v.id)
     }
 
+    logActivity(
+      editing.mode === 'add' ? 'create' : 'update',
+      `${editing.mode === 'add' ? 'Added' : 'Edited'} grave plot ${v.plot_no}`
+    )
+
     setEditing(null)
     fetchGraves()
   }
 
-  const handleDelete = async (g) => {
-    if (!window.confirm(`Delete plot ${g.plot_no}? This cannot be undone.`)) return
-    const { error: err } = await supabase.from('grave_management').delete().eq('id', g.id)
+  const requestDelete = (g) => {
+  setDeleteError('')
+  setDeleteTarget(g)
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    setDeleteError('')
+    const { error: err } = await supabase
+      .from('grave_management')
+      .delete()
+      .eq('id', deleteTarget.id)
+    setDeleting(false)
     if (err) {
-      window.alert(err.message)
+      setDeleteError('Failed to delete plot. ' + err.message)
       return
     }
+
+    logActivity('delete', `Deleted grave plot ${deleteTarget.plot_no}`)
+    setDeleteTarget(null)
     fetchGraves()
   }
 
@@ -230,7 +253,6 @@ export default function GraveManagement() {
           icon={<MdOutlineCheckCircle />}
         />
         <StatTile tone="lime" label="Available" value={count('available')} note="Ready for a new record" icon={<MdOutlineLayers />} />
-        <StatTile tone="cream" label="Reserved" value={count('reserved')} note="Held by pre-need families" icon={<MdOutlineAccessTime />} />
       </StatGrid>
 
       <Panel>
@@ -256,7 +278,6 @@ export default function GraveManagement() {
                   { value: 'all', label: 'Any status' },
                   { value: 'occupied', label: 'Occupied' },
                   { value: 'available', label: 'Available' },
-                  { value: 'reserved', label: 'Reserved' },
                 ],
               },
             ]}
@@ -321,7 +342,7 @@ export default function GraveManagement() {
                         {g.status === 'occupied' && (
                           <IconButton label="QR label" onClick={() => handleQR(g)}><MdOutlineQrCode2 /></IconButton>
                         )}
-                        <IconButton label="Delete plot" danger onClick={() => handleDelete(g)}>
+                        <IconButton label="Delete plot" danger onClick={() => requestDelete(g)}>
                           <MdOutlineDeleteOutline />
                         </IconButton>
                       </div>
@@ -378,7 +399,6 @@ export default function GraveManagement() {
               <select id="g-status" value={editing.values.status} onChange={setValue('status')}>
                 <option value="available">Available</option>
                 <option value="occupied">Occupied</option>
-                <option value="reserved">Reserved</option>
               </select>
             </Field>
             <Field label="Epitaph" htmlFor="g-epitaph" full>
@@ -394,6 +414,40 @@ export default function GraveManagement() {
           {error && <p className="form-error">{error}</p>}
         </Modal>
       )}
+
+      {deleteTarget && (
+      <Modal
+        title="Delete grave plot"
+        onClose={() => !deleting && setDeleteTarget(null)}
+        footer={
+          <>
+            <button type="button" className="btn" disabled={deleting} onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-danger" disabled={deleting} onClick={confirmDelete}>
+              {deleting ? 'Deleting…' : 'Delete plot'}
+            </button>
+          </>
+        }
+      >
+        <div className="cell-flex">
+          <span className="section-letter">
+            {String(deleteTarget.section || '?').charAt(0).toUpperCase()}
+          </span>
+          <div>
+            <span className="cell-main">Plot {deleteTarget.plot_no}</span>
+            <span className="cell-sub">
+              {deleteTarget.occupant || 'No occupant'}
+              {deleteTarget.section ? ` · ${sectionLabel(deleteTarget.section)}` : ''}
+            </span>
+          </div>
+        </div>
+        <p className="invite-text">
+          Are you sure you want to delete this plot? This cannot be undone.
+        </p>
+        {deleteError && <p className="form-error">{deleteError}</p>}
+      </Modal>
+    )}
     </>
   )
 }

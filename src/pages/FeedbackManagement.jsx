@@ -30,6 +30,7 @@ import {
   Modal,
 } from '../components/ui'
 import './feedback-management.css'
+import { logActivity } from '../lib/activity'
 
 const PAGE_SIZE = 10
 
@@ -39,6 +40,9 @@ export default function FeedbackManagement() {
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const fetchFeedback = async () => {
     const { data, error } = await supabase
@@ -93,18 +97,29 @@ export default function FeedbackManagement() {
       window.alert(error.message)
       return
     }
+    logActivity('update', `Marked feedback from ${f.name} as ${status}`)
     if (selected?.id === f.id) setSelected({ ...selected, status })
     fetchFeedback()
   }
 
-  const handleDelete = async (f) => {
-    if (!window.confirm(`Delete the message from ${f.name}? This cannot be undone.`)) return
-    const { error } = await supabase.from('feedback_management').delete().eq('id', f.id)
+  const requestDelete = (f) => {
+  setDeleteError('')
+  setDeleteTarget(f)
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    setDeleteError('')
+    const { error } = await supabase.from('feedback_management').delete().eq('id', deleteTarget.id)
+    setDeleting(false)
     if (error) {
-      window.alert(error.message)
+      setDeleteError('Failed to delete message. ' + error.message)
       return
     }
-    setSelected(null)
+    logActivity('delete', `Deleted feedback from ${deleteTarget.name}`)
+    if (selected?.id === deleteTarget.id) setSelected(null)
+    setDeleteTarget(null)
     fetchFeedback()
   }
 
@@ -232,7 +247,7 @@ export default function FeedbackManagement() {
                         <button type="button" className="btn btn-sm" onClick={() => setSelected(f)}>
                           <MdOutlineEdit /> Reply
                         </button>
-                        <IconButton label="Delete" danger onClick={() => handleDelete(f)}>
+                        <IconButton label="Delete" danger onClick={() => requestDelete(f)}>
                           <MdOutlineDeleteOutline />
                         </IconButton>
                       </div>
@@ -279,6 +294,35 @@ export default function FeedbackManagement() {
             <span>{selected.rating} / 5 · {formatDate(selected.created_at)} {formatTime(selected.created_at)}</span>
           </div>
           <p className="fb-full">{selected.message}</p>
+        </Modal>
+      )}
+
+      {deleteTarget && (
+        <Modal
+          title="Delete message"
+          onClose={() => !deleting && setDeleteTarget(null)}
+          footer={
+            <>
+              <button type="button" className="btn" disabled={deleting} onClick={() => setDeleteTarget(null)}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger" disabled={deleting} onClick={confirmDelete}>
+                {deleting ? 'Deleting…' : 'Delete message'}
+              </button>
+            </>
+          }
+        >
+          <div className="cell-flex fb-who">
+            <Avatar name={deleteTarget.name} size={46} />
+            <div>
+              <span className="cell-main">{deleteTarget.name}</span>
+              <span className="cell-sub">{deleteTarget.email}</span>
+            </div>
+          </div>
+          <p className="invite-text">
+            Are you sure you want to delete this message? This cannot be undone.
+          </p>
+          {deleteError && <p className="form-error">{deleteError}</p>}
         </Modal>
       )}
     </>
