@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import Dashboard from './pages/Dashboard'
 import CemeteryMap from './pages/CemeteryMap'
 import GraveManagement from './pages/GraveManagement'
@@ -15,12 +15,11 @@ import ResetPassword from './pages/ResetPassword'
 import EmailConfirmation from './pages/EmailConfirmation'
 import DashboardLayout from './layouts/DashboardLayout'
 import ProtectedRoute from './components/ProtectedRoute'
-import AdminLanding from './pages/AdminLanding'
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<AdminLanding />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/email-confirmation" element={<EmailConfirmation />} />

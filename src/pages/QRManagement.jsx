@@ -4,11 +4,8 @@ import { QRCodeSVG } from 'qrcode.react'
 import {
   MdOutlineAutoAwesome,
   MdOutlinePrint,
-  MdOutlineAdd,
   MdOutlineQrCode2,
   MdOutlineCheckCircle,
-  MdOutlineVisibilityOff,
-  MdOutlineVisibility,
   MdOutlineQrCodeScanner,
   MdOutlineDeleteOutline,
   MdOutlineContentCopy,
@@ -27,7 +24,6 @@ import {
   IconButton,
   TableFooter,
   Modal,
-  Field,
   Note,
 } from '../components/ui'
 import './qr-management.css'
@@ -40,9 +36,6 @@ export default function QRManagement() {
   const [qrCodes, setQrCodes] = useState([])
   const [filters, setFilters] = useState({ q: params.get('q') || '', status: 'all' })
   const [page, setPage] = useState(1)
-  const [availablePlots, setAvailablePlots] = useState([])
-  const [showAdd, setShowAdd] = useState(false)
-  const [newPlot, setNewPlot] = useState('')
   const [selectedQR, setSelectedQR] = useState(null)
   const [printItems, setPrintItems] = useState([])
   const [copied, setCopied] = useState(null)
@@ -74,14 +67,11 @@ export default function QRManagement() {
       return []
     }
     const linked = existing.data.map((q) => q.linked_plot)
-    const list = graves.data.filter((g) => !linked.includes(g.id))
-    setAvailablePlots(list)
-    return list
+    return graves.data.filter((g) => !linked.includes(g.id))
   }
 
   useEffect(() => {
     fetchQRCodes()
-    fetchAvailablePlots()
   }, [])
 
   // Print: render the labels, then open the print dialog
@@ -96,20 +86,6 @@ export default function QRManagement() {
   const insertQR = (plotId) => {
     const qrId = 'QR-' + String(plotId).padStart(4, '0')
     return { qr_id: qrId, linked_plot: plotId, link: 'grave://qr/' + qrId, status: 'active' }
-  }
-
-  const handleAddSubmit = async (e) => {
-    e.preventDefault()
-    const { error } = await supabase.from('qr_management').insert([insertQR(Number(newPlot))])
-    if (error) {
-      window.alert(error.message)
-      return
-    }
-    logActivity('create', 'Created a QR code')
-    setShowAdd(false)
-    setNewPlot('')
-    fetchQRCodes()
-    fetchAvailablePlots()
   }
 
   const handleGenerateMissing = async () => {
@@ -127,19 +103,6 @@ export default function QRManagement() {
       return
     }
     logActivity('create', `Generated ${missing.length} QR code${missing.length === 1 ? '' : 's'}`)
-    fetchQRCodes()
-    fetchAvailablePlots()
-  }
-
-  const toggleStatus = async (q) => {
-    const status = q.status === 'active' ? 'inactive' : 'active'
-    const { error } = await supabase.from('qr_management').update({ status }).eq('id', q.id)
-    if (error) {
-      window.alert(error.message)
-      return
-    }
-    if (selectedQR?.id === q.id) setSelectedQR({ ...selectedQR, status })
-    logActivity('update', `${status === 'active' ? 'Activated' : 'Deactivated'} ${q.qr_id}`)
     fetchQRCodes()
   }
 
@@ -162,7 +125,6 @@ export default function QRManagement() {
     if (selectedQR?.id === deleteTarget.id) setSelectedQR(null)
     setDeleteTarget(null)
     fetchQRCodes()
-    fetchAvailablePlots()
   }
 
   const copyLink = async (q) => {
@@ -177,7 +139,6 @@ export default function QRManagement() {
 
   const total = qrCodes.length
   const active = qrCodes.filter((q) => q.status === 'active').length
-  const inactive = qrCodes.filter((q) => q.status === 'inactive').length
   const hasScans = qrCodes.some((q) => q.scan_count != null)
   const scans = qrCodes.reduce((s, q) => s + (Number(q.scan_count) || 0), 0)
 
@@ -209,22 +170,11 @@ export default function QRManagement() {
         <button type="button" className="btn" onClick={() => setPrintItems(qrCodes.filter((q) => q.status === 'active'))} disabled={!active}>
           <MdOutlinePrint /> Print all labels
         </button>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            fetchAvailablePlots()
-            setShowAdd(true)
-          }}
-        >
-          <MdOutlineAdd /> Add QR
-        </button>
       </PageHead>
 
       <StatGrid>
         <StatTile tone="blue" label="Total QR codes" value={total} note="Linked to burial plots" icon={<MdOutlineQrCode2 />} />
         <StatTile tone="green" label="Active" value={active} note="Live memorial pages" icon={<MdOutlineCheckCircle />} />
-        <StatTile tone="cream" label="Inactive" value={inactive} note="Temporarily disabled" icon={<MdOutlineVisibilityOff />} />
         <StatTile
           tone="lime"
           label="Total scans"
@@ -309,9 +259,6 @@ export default function QRManagement() {
                     <td>
                       <div className="actions-cell">
                         <IconButton label="Print label" onClick={() => setPrintItems([q])}><MdOutlinePrint /></IconButton>
-                        <IconButton label={q.status === 'active' ? 'Deactivate' : 'Activate'} onClick={() => toggleStatus(q)}>
-                          {q.status === 'active' ? <MdOutlineVisibilityOff /> : <MdOutlineVisibility />}
-                        </IconButton>
                         <IconButton label="Delete" danger onClick={() => requestDelete(q)}><MdOutlineDeleteOutline /></IconButton>
                       </div>
                     </td>
@@ -332,35 +279,9 @@ export default function QRManagement() {
 
       <Note icon={<MdOutlineQrCodeScanner />}>
         <b>How it works:</b> a visitor scans the label at the grave, opens the memorial page, and can read the
-        biography, see the plot on the map, and leave a tribute. Deactivating a code pauses the public page without
-        deleting anything.
+        biography, see the plot on the map, and leave a tribute. A QR code is created automatically when a plot is
+        added in Grave management.
       </Note>
-
-      {showAdd && (
-        <Modal
-          title="Add QR code"
-          onClose={() => setShowAdd(false)}
-          footer={
-            <>
-              <button type="button" className="btn" onClick={() => setShowAdd(false)}>Cancel</button>
-              <button type="submit" form="qr-form" className="btn btn-primary">Generate QR code</button>
-            </>
-          }
-        >
-          <form id="qr-form" onSubmit={handleAddSubmit}>
-            <Field label="Grave plot" htmlFor="qr-plot" hint={availablePlots.length === 0 ? 'Every occupied plot already has a QR code.' : undefined}>
-              <select id="qr-plot" value={newPlot} onChange={(e) => setNewPlot(e.target.value)} required>
-                <option value="">Select a plot</option>
-                {availablePlots.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.plot_no} - {p.occupant || 'No occupant'}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </form>
-        </Modal>
-      )}
 
       {selectedQR && (
         <Modal
@@ -370,13 +291,6 @@ export default function QRManagement() {
             <>
               <button type="button" className="btn" onClick={() => setPrintItems([selectedQR])}>
                 <MdOutlinePrint /> Print
-              </button>
-              <button
-                type="button"
-                className={`btn ${selectedQR.status === 'active' ? 'btn-danger' : 'btn-primary'}`}
-                onClick={() => toggleStatus(selectedQR)}
-              >
-                {selectedQR.status === 'active' ? 'Deactivate' : 'Activate'}
               </button>
             </>
           }
